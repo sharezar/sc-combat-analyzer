@@ -18,9 +18,10 @@
                     <span class="legend-pilot">Pilot</span>
                     <span class="legend-opponent">Opponent</span>
                     <span class="legend-even">Even</span>
+                    <span class="legend-miss">Theoretical miss from here on</span>
                     <span class="legend-note">stronger color = bigger difference in hit chance</span>
                 </div>
-                <!-- Ribbons (one per thrust direction) are added by script.js -->
+                <!-- Ribbons (strafes and forward thrust) are added by script.js -->
                 <div class="ribbons">
                     <div id="ribbonMarker" class="ribbon-marker"></div>
                     <input type="range" id="distanceSlider" min="0" max="1500" step="10" value="360">
@@ -34,6 +35,25 @@
             <section class="party" data-party="pilot"></section>
             <section class="party" data-party="opponent"></section>
         </div>
+
+        <footer class="disclaimer">
+            <h2>Disclaimer</h2>
+            <ul>
+                <li>Assumes the PIP is velocity-only, and that pilots aim directly at the PIP without predicting movement.</li>
+                <li>Only covers displacement of the hull's hitbox, not the shield bubble.</li>
+                <li>Assumes acceleration is perpendicular to the projectile movement, with no tricord limiter effects.</li>
+                <li>Ignores rotation, speedwall, gravity, and atmospheric effects.</li>
+                <li>Assumes all shots come from one point, aimed at the ship's center, with normally distributed spread.</li>
+                <li>Ship/Weapon values and hitboxes may not be 100% accurate.</li>
+            </ul>
+            <p>
+                This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies.
+                All content on this site not authored by its host or users are property of their respective owners.
+                Star Citizen content, including the ship designs shown here, is
+                © Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.
+                Official site: <a href="https://robertsspaceindustries.com/">robertsspaceindustries.com</a>
+            </p>
+        </footer>
     </div>
 
     <template id="partyTemplate">
@@ -45,6 +65,9 @@
             <div class="control-group">
                 <label>Ship:</label>
                 <div class="ship-presets"></div>
+                <label class="boost" title="Full boost for the whole flight of the shot. Not used for Custom.">
+                    <input type="checkbox" class="boost-box" checked> Boost
+                </label>
                 <details class="preset-advanced">
                     <summary>Ship stats <span class="preset-summary ship-summary"></span></summary>
                     <div class="ship-sliders"></div>

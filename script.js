@@ -16,15 +16,16 @@ const weaponPresets = {
 };
 
 // acceleration: the G used when a preset has no per-direction figures.
-// g: per-direction thruster acceleration in G, boosted, calculated from the game's p4k data
+// g: per-direction thruster acceleration in G at full boost, calculated from the game's p4k data
 // (thrust x scale x boost / mass with the default loadout)
+// boost: the boost multiplier included in each g; divided out when Boost is off
 // model: id of an extracted silhouette in ships/ships.js to use instead of the circle.
 const shipPresets = {
-    m60: { name: 'M60', acceleration: 7.4, g: { forward: 29.3, up: 7.4, side: 7.5 }, model: 'm60' },
-    arrow: { name: 'Arrow', radius: 2.5, acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, model: 'arrow' },
-    hornet: { name: 'F7A MK2 Hornet', radius: 3.5, acceleration: 10.8, g: { forward: 17.6, up: 10.8, side: 10.4 }, model: 'f7a-mk2' },
-    f8c: { name: 'F8C', radius: 4.5, acceleration: 8.3, g: { forward: 16.3, up: 8.3, side: 9.5 }, model: 'f8c' },
-    paladin: { name: 'Paladin', radius: 15.0, acceleration: 4.5, g: { forward: 5.4, up: 4.5, side: 3.4 }, model: 'paladin' },
+    m60: { name: 'M60', acceleration: 7.4, g: { forward: 29.3, up: 7.4, side: 7.5 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, model: 'm60' },
+    arrow: { name: 'Arrow', radius: 2.5, acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'arrow' },
+    hornet: { name: 'F7A MK2 Hornet', radius: 3.5, acceleration: 10.8, g: { forward: 17.6, up: 10.8, side: 10.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, model: 'f7a-mk2' },
+    f8c: { name: 'F8C', radius: 4.5, acceleration: 8.3, g: { forward: 16.3, up: 8.3, side: 9.5 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'f8c' },
+    paladin: { name: 'Paladin', radius: 15.0, acceleration: 4.5, g: { forward: 5.4, up: 4.5, side: 3.4 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'paladin' },
 };
 
 // Sliders in each party's collapsed "Weapon stats" / "Ship stats" sections.
@@ -529,16 +530,17 @@ function drawGrid(party) {
 }
 
 // Subtitle and the collapsed sections' current values.
+const shipName = (party) => (party.shipPreset === 'custom' ? 'custom ship' : shipPresets[party.shipPreset].name);
+const weaponName = (party) => (party.weaponPreset === 'custom' ? 'custom weapon' : weaponPresets[party.weaponPreset].name);
 function updateHeadings(party) {
     const s = party.stats;
     const other = otherParty(party);
-    const shipName = party.shipPreset === 'custom' ? 'custom ship' : shipPresets[party.shipPreset].name;
-    const weaponName = other.weaponPreset === 'custom' ? 'custom weapon' : weaponPresets[other.weaponPreset].name;
-    party.els.subtitle.textContent = `${shipName} dodging ${other.title}'s ${weaponName}`;
+    party.els.subtitle.textContent = `${shipName(party)} dodging ${other.title}'s ${weaponName(other)}`;
     party.els.weaponSummary.textContent =
         `— ${s.speed.toFixed(0)} m/s · ${s.sprayAngle.toFixed(2)}° · circle ${s.spraySigmas.toFixed(1)}σ`;
     party.els.shipSummary.textContent =
         (party.shipModel ? `— ${party.shipModel.name} model` : `— r ${s.radius.toFixed(1)} m`) +
+        (party.shipPreset === 'custom' ? '' : party.boostBox.checked ? ' · boost' : ' · no boost') +
         ` · side ${s.sideG.toFixed(1)} · up ${s.upG.toFixed(1)} · fwd ${s.forwardG.toFixed(1)} G`;
 }
 
@@ -546,10 +548,16 @@ function updateHeadings(party) {
 // Evasion ribbons above the distance slider
 // ---------------------------------------------------------------------------
 //
-// One ribbon per thrust direction, sampled every RIBBON_STEP metres. At each
-// distance both ships dodge the same way from the other's weapon; the one with
-// the lower hit chance has the advantage and colours that part of the ribbon.
+// Two ribbons, sampled every RIBBON_STEP metres: strafes and forward thrust.
+// At each distance both ships dodge the other's weapon; the one with the lower
+// hit chance has the advantage and colours that part of the ribbon. For
+// strafes, each ship uses whichever of side / up dodges better there.
 
+const RIBBON_ROWS = [
+    { label: 'Strafes', keys: ['side', 'up'] },
+    { label: 'Forward', keys: ['forward'] },
+];
+const MOVE_TEXT = { side: 'strafing sideways', up: 'strafing up', forward: 'thrusting forward' };
 const RIBBON_STEP = 50;
 const RIBBON_EVEN = 0.005; // hit chances closer than this (0.5 points) count as even
 const RIBBON_FULL = 0.5; // difference in hit chance drawn at full strength
@@ -582,24 +590,48 @@ function hitProbabilityFast(view, dx, dy, sigma, sprayRadius) {
     return Math.min(1, p / inside);
 }
 
-// Hit chance per dodge direction for one party at a distance.
-function hitChancesAt(party, distance) {
+// One party's best dodge (lowest hit chance) for each ribbon at a distance.
+function bestDodgesAt(party, distance) {
     const { sprayRadiusMeters, spraySigmas, dodges } = computeScene(party, distance);
-    return dodges.map((d) => hitProbabilityFast(
-        party.shipModel ? party.shipModel[d.view] : circleView(party.stats.radius),
-        d.dxM, d.dyM, sprayRadiusMeters / spraySigmas, sprayRadiusMeters));
+    const options = dodges.map((d) => ({
+        key: d.key,
+        label: d.label,
+        chance: hitProbabilityFast(
+            party.shipModel ? party.shipModel[d.view] : circleView(party.stats.radius),
+            d.dxM, d.dyM, sprayRadiusMeters / spraySigmas, sprayRadiusMeters),
+    }));
+    return RIBBON_ROWS.map(({ keys }) => options
+        .filter((o) => keys.includes(o.key))
+        .reduce((best, o) => (o.chance < best.chance ? o : best)));
+}
+
+// Distance (to 1 m) past which a party can no longer be hit on a ribbon row,
+// or null if it still can be at the slider's maximum. chances are its hit
+// chances at each of ribbonDistances.
+function missDistance(party, row, chances) {
+    let i = chances.length - 1;
+    while (i >= 0 && chances[i] === 0) i--; // the last sample that can still be hit
+    if (i === chances.length - 1) return null;
+    if (i < 0) return ribbonDistances[0];
+    let hit = ribbonDistances[i], miss = ribbonDistances[i + 1];
+    while (miss - hit > 1) {
+        const mid = Math.round((hit + miss) / 2);
+        if (bestDodgesAt(party, mid)[row].chance > 0) hit = mid;
+        else miss = mid;
+    }
+    return miss;
 }
 
 const ribbonDistances = [];
 for (let m = Number(distanceSlider.min); m <= Number(distanceSlider.max); m += RIBBON_STEP) ribbonDistances.push(m);
-let ribbons = []; // per direction: the ribbon element and its segments
+let ribbons = []; // per RIBBON_ROWS entry: the ribbon element and its segments
 
 function buildRibbons() {
     const marker = document.getElementById('ribbonMarker');
-    ribbons = computeScene(parties[0]).dodges.map((d, row) => {
+    ribbons = RIBBON_ROWS.map(({ label: text, keys }, row) => {
         const label = document.createElement('div');
         label.className = 'ribbon-label';
-        label.textContent = d.label;
+        label.textContent = text;
         label.style.gridRow = row + 1;
         const ribbon = document.createElement('div');
         ribbon.className = 'ribbon';
@@ -612,18 +644,26 @@ function buildRibbons() {
             ribbon.appendChild(seg);
             return seg;
         });
+        const missMarkers = parties.map((p) => {
+            const el = document.createElement('span');
+            el.className = 'miss-marker';
+            el.style.backgroundColor = p.stroke;
+            ribbon.appendChild(el);
+            return el;
+        });
         marker.before(label, ribbon);
-        return { label: d.label, ribbon, segments };
+        return { label: text, keys, ribbon, segments, missMarkers };
     });
 }
 
 function updateRibbons() {
-    const chances = ribbonDistances.map((m) => parties.map((p) => hitChancesAt(p, m)));
+    const chances = ribbonDistances.map((m) => parties.map((p) => bestDodgesAt(p, m)));
     const pct = (p) => `${(100 * p).toFixed(p < 0.1 ? 2 : 1)}%`;
-    ribbons.forEach(({ label, ribbon, segments }, dir) => {
+    ribbons.forEach(({ label, keys, ribbon, segments, missMarkers }, row) => {
         const count = parties.map(() => 0);
         segments.forEach((seg, i) => {
-            const [a, b] = chances[i].map((c) => c[dir]);
+            const best = chances[i].map((c) => c[row]);
+            const [a, b] = best.map((o) => o.chance);
             const diff = Math.abs(a - b);
             const winner = diff < RIBBON_EVEN ? null : parties[a < b ? 0 : 1];
             if (winner) {
@@ -635,13 +675,37 @@ function updateRibbons() {
             }
             seg.title = [
                 `${label} at ${ribbonDistances[i]} m: ${winner ? `${winner.title} advantage` : 'even'}`,
-                `${parties[0].title} hit chance: ${pct(a)}`,
-                `${parties[1].title} hit chance: ${pct(b)}`,
+                // Say which way each ship dodges when the ribbon has a choice.
+                ...parties.map((p, k) => `${p.title} hit chance: ${pct(best[k].chance)}` +
+                    (keys.length > 1 ? ` (${best[k].label.toLowerCase()})` : '')),
             ].join('\n');
         });
+        const min = Number(distanceSlider.min), max = Number(distanceSlider.max);
+        const missAt = parties.map((p, k) => missDistance(p, row, chances.map((c) => c[k][row].chance)));
+        const misses = parties.map((p, k) => {
+            const at = missAt[k];
+            const el = missMarkers[k];
+            el.hidden = at === null;
+            const ship = `${p.title}'s ${shipName(p)}`;
+            const weapon = weaponName(otherParty(p));
+            const move = at === null ? '' : MOVE_TEXT[bestDodgesAt(p, at)[row].key];
+            const text = at === null
+                ? `${ship} can still be hit at ${max} m`
+                : `Theoretical miss from ${at} m\n${ship} avoids every ${weapon} shot by ${move}`;
+            if (at !== null) el.style.left = `${100 * (at - min) / (max - min)}%`;
+            el.title = text;
+            return text;
+        });
+        // Markers (almost) on top of each other: show one in both colours.
+        const front = missMarkers[1];
+        const overlap = missAt.every((at) => at !== null) && Math.abs(missAt[0] - missAt[1]) <= 5;
+        front.style.backgroundImage = overlap
+            ? `linear-gradient(45deg, ${parties[0].stroke} 50%, ${parties[1].stroke} 50%)` : '';
+        if (overlap) front.title = misses.join('\n\n');
+        missMarkers[0].hidden = overlap || missAt[0] === null;
         ribbon.setAttribute('aria-label', `${label}: ` +
             parties.map((p, i) => `${p.title} has the advantage at ${count[i]}`).join(', ') +
-            ` of ${segments.length} distances`);
+            ` of ${segments.length} distances. ${misses.join('. ').replace(/\n/g, ': ')}.`);
     });
 }
 
@@ -697,12 +761,16 @@ function applyWeaponPreset(party, key) {
 function applyShipPreset(party, key) {
     party.shipPreset = key;
     const preset = shipPresets[key];
+    party.boostBox.disabled = !preset; // Custom uses its slider values as they are
     if (preset) {
         if (preset.radius !== undefined) setStat(party, 'radius', preset.radius);
         // Presets without measured per-direction figures use their one value for all.
-        setStat(party, 'sideG', preset.g ? preset.g.side : preset.acceleration);
-        setStat(party, 'upG', preset.g ? preset.g.up : preset.acceleration);
-        setStat(party, 'forwardG', preset.g ? preset.g.forward : preset.acceleration);
+        // Without boost, take the boost multiplier back out.
+        const accel = (dir) => (preset.g ? preset.g[dir] : preset.acceleration) /
+            (preset.boost && !party.boostBox.checked ? preset.boost[dir] : 1);
+        setStat(party, 'sideG', accel('side'));
+        setStat(party, 'upG', accel('up'));
+        setStat(party, 'forwardG', accel('forward'));
         // Ships with an extracted model use its silhouette; others use the circle.
         const model = preset.model && (window.SHIP_MODELS || []).find((m) => m.id === preset.model);
         useShipModel(party, model ? { ...model, name: preset.name } : null);
@@ -720,6 +788,7 @@ function useShipModel(party, raw) {
 function markCustom(party, group) {
     party[group === 'weapon' ? 'weaponPreset' : 'shipPreset'] = 'custom';
     party.root.querySelector(`input[name="${party.key}-${group}"][value="custom"]`).checked = true;
+    if (group === 'ship') party.boostBox.disabled = true;
 }
 
 // ---------------------------------------------------------------------------
@@ -837,6 +906,7 @@ function buildParty(party) {
     Object.assign(party, {
         root,
         canvas: root.querySelector('.party-canvas'),
+        boostBox: root.querySelector('.boost-box'),
         stats: {},
         sliders: {},
         valueEls: {},
@@ -857,6 +927,7 @@ function buildParty(party) {
     buildPresetRadios(root.querySelector('.ship-presets'), party, 'ship', shipPresets);
     buildSliders(root.querySelector('.weapon-sliders'), party, 'weapon', WEAPON_SLIDERS);
     buildSliders(root.querySelector('.ship-sliders'), party, 'ship', SHIP_SLIDERS);
+    party.boostBox.addEventListener('change', () => applyShipPreset(party, party.shipPreset));
     attachViewControls(party);
 }
 
