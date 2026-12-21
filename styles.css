@@ -29,10 +29,18 @@ body {
 
 h1 {
     color: #e6ebf5;
-    margin-bottom: 30px;
+    margin-bottom: 10px;
     font-size: 2rem;
     text-transform: uppercase;
     letter-spacing: 2px;
+}
+
+.intro {
+    max-width: 720px;
+    margin: 0 auto 26px;
+    color: #b0c4de;
+    line-height: 1.5;
+    text-align: center;
 }
 
 /* Pilot / Opponent columns, side by side */

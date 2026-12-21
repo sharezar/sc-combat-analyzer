@@ -31,15 +31,15 @@ const perseusWeaponPresets = {
 // g: per-direction thruster acceleration in G at full boost, calculated from the game's p4k data
 // (thrust x scale x boost / mass with the default loadout)
 // boost: the boost multiplier included in each g; divided out when Boost is off
-// model: id of an extracted silhouette in ships/ships.js to use instead of the circle.
+// model: id of an extracted silhouette in ships/ships.js, used as its hitbox.
 // weapons: the ship's own weapon list, if it can't use the usual weaponPresets.
 const shipPresets = {
     m60: { name: 'M60', acceleration: 7.4, g: { forward: 29.3, up: 7.4, side: 7.5 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, model: 'm60' },
-    arrow: { name: 'Arrow', radius: 2.5, acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'arrow' },
+    arrow: { name: 'Arrow', acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'arrow' },
     l21: { name: 'L21', acceleration: 13.2, g: { forward: 20.8, up: 13.2, side: 13.0 }, boost: { forward: 1.4, up: 1.3, side: 1.35 }, model: 'l21', weapons: l21WeaponPresets },
-    hornet: { name: 'F7A MK2 Hornet', radius: 3.5, acceleration: 10.8, g: { forward: 17.6, up: 10.8, side: 10.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, model: 'f7a-mk2' },
-    f8c: { name: 'F8C', radius: 4.5, acceleration: 8.3, g: { forward: 16.3, up: 8.3, side: 9.5 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'f8c' },
-    paladin: { name: 'Paladin', radius: 15.0, acceleration: 4.5, g: { forward: 5.4, up: 4.5, side: 3.4 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'paladin' },
+    hornet: { name: 'F7A MK2 Hornet', acceleration: 10.8, g: { forward: 17.6, up: 10.8, side: 10.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, model: 'f7a-mk2' },
+    f8c: { name: 'F8C', acceleration: 8.3, g: { forward: 16.3, up: 8.3, side: 9.5 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'f8c' },
+    paladin: { name: 'Paladin', acceleration: 4.5, g: { forward: 5.4, up: 4.5, side: 3.4 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'paladin' },
     perseus: { name: 'Perseus', acceleration: 3.4, g: { forward: 8.3, up: 3.4, side: 2.8 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'perseus', weapons: perseusWeaponPresets },
 };
 
@@ -52,7 +52,6 @@ const WEAPON_SLIDERS = [
     { key: 'spraySigmas', label: 'Spray circle edge at', unit: 'σ of a normal spread (none land outside)', min: 1, max: 4, step: 0.1, value: 2, digits: 1 },
 ];
 const SHIP_SLIDERS = [
-    { key: 'radius', label: 'Hitbox Radius', unit: ' meters', min: 0.1, max: 20, step: 0.1, value: 2, digits: 1 },
     { key: 'sideG', label: 'Side Acceleration', unit: 'G', min: 0, max: 20, step: 0.1, value: 10, digits: 1 },
     { key: 'upG', label: 'Up Acceleration', unit: 'G', min: 0, max: 20, step: 0.1, value: 10, digits: 1 },
     { key: 'forwardG', label: 'Forward Acceleration', unit: 'G', min: 0, max: 40, step: 0.1, value: 10, digits: 1 },
@@ -214,31 +213,6 @@ function normalMass(a, b, sigma) {
     return 0.5 * (erf(b * k) - erf(a * k));
 }
 
-// The hitbox circle as cells, so circle mode uses the same calculation.
-const circleViewCache = new Map();
-function circleView(radius) {
-    if (circleViewCache.has(radius)) return circleViewCache.get(radius);
-    const res = Math.max(0.01, radius / 60);
-    const n = Math.ceil(radius / res);
-    const cells = [];
-    for (let i = -n; i < n; i++) {
-        for (let j = -n; j < n; j++) {
-            const x = (i + 0.5) * res, y = (j + 0.5) * res;
-            if (x * x + y * y <= radius * radius) cells.push(x, y);
-        }
-    }
-    const spans = [];
-    for (let j = -n; j < n; j++) {
-        const y = (j + 0.5) * res;
-        const w = Math.sqrt(Math.max(0, radius * radius - y * y));
-        if (w > 0) spans.push(-w, w, y);
-    }
-    const view = { radius, res, cells: new Float32Array(cells), spans: new Float32Array(spans) };
-    if (circleViewCache.size > 8) circleViewCache.clear();
-    circleViewCache.set(radius, view);
-    return view;
-}
-
 // Probability that a round hits the view's hitbox moved by (dx, dy) metres,
 // with the spray cut off at sprayRadius.
 function hitProbability(view, dx, dy, sigma, sprayRadius) {
@@ -336,9 +310,7 @@ function measureFit(party) {
     const { canvas, shipModel } = party;
     const { sprayRadiusMeters, dodges } = computeScene(party);
     // Half-size of the hitbox drawn in a given view, in metres.
-    const half = (view) => shipModel
-        ? { w: shipModel[view].widthM / 2, h: shipModel[view].heightM / 2 }
-        : { w: party.stats.radius, h: party.stats.radius };
+    const half = (view) => ({ w: shipModel[view].widthM / 2, h: shipModel[view].heightM / 2 });
 
     let minX = -sprayRadiusMeters, maxX = sprayRadiusMeters;
     let minY = -sprayRadiusMeters, maxY = sprayRadiusMeters;
@@ -375,8 +347,6 @@ function drawScene(party) {
     drawGrid(party);
 
     const { travel_time, sprayRadiusMeters, spraySigmas, dodges: scene } = computeScene(party);
-    const radiusMeters = party.stats.radius;
-    const radiusPixels = radiusMeters * pixelsPerMeter;
     const sprayRadiusPixels = sprayRadiusMeters * pixelsPerMeter;
     // Canvas position (y down) of each moved hitbox.
     const dodges = scene.map((d) => ({
@@ -387,7 +357,7 @@ function drawScene(party) {
 
     // Spray area: an even orange tint inside the spray circle.
     if (sprayRadiusPixels > 1) {
-        ctx.fillStyle = 'rgba(255, 152, 0, 0.15)';
+        ctx.fillStyle = 'rgba(255, 152, 0, 0.07)';
         ctx.beginPath();
         ctx.arc(centerX, centerY, sprayRadiusPixels, 0, 2 * Math.PI);
         ctx.fill();
@@ -395,17 +365,7 @@ function drawScene(party) {
 
     for (const d of dodges) {
         // Hitbox after dodging
-        if (shipModel) {
-            drawShipImage(party, shipModel[d.view], d.x, d.y);
-        } else {
-            ctx.beginPath();
-            ctx.arc(d.x, d.y, radiusPixels, 0, 2 * Math.PI);
-            ctx.strokeStyle = party.stroke;
-            ctx.lineWidth = 2;
-            ctx.setLineDash([3, 3]);
-            ctx.stroke();
-            ctx.setLineDash([]);
-        }
+        drawShipImage(party, shipModel[d.view], d.x, d.y);
         ctx.beginPath();
         ctx.arc(d.x, d.y, 3, 0, 2 * Math.PI);
         ctx.fillStyle = party.stroke;
@@ -453,10 +413,8 @@ function drawScene(party) {
             centerY - sprayRadiusPixels * Math.SQRT1_2 - 4);
     }
 
-    // With a ship model, mark the part of each moved ship closest to the aim point.
+    // Mark the part of each moved ship closest to the aim point.
     for (const d of dodges) {
-        d.nearest = null;
-        if (!shipModel) continue;
         d.nearest = nearestShipPoint(shipModel[d.view], d.dxM, d.dyM);
         const nx = centerX + d.nearest.x * pixelsPerMeter;
         const ny = centerY - d.nearest.y * pixelsPerMeter;
@@ -478,7 +436,7 @@ function drawScene(party) {
     // Hit chance for each dodge, and for the same view if the ship stays put.
     const sigma = sprayRadiusMeters / spraySigmas;
     for (const d of dodges) {
-        const view = shipModel ? shipModel[d.view] : circleView(radiusMeters);
+        const view = shipModel[d.view];
         d.hitChance = hitProbability(view, d.dxM, d.dyM, sigma, sprayRadiusMeters);
         d.stillChance = hitProbability(view, 0, 0, sigma, sprayRadiusMeters);
     }
@@ -492,18 +450,12 @@ const VERDICT_ORDER = ['forward', 'up', 'side']; // left to right
 // the spray circle before the projectile arrives, and the chance of being hit
 // with a normally distributed spray. Shots are aimed at the ship's starting
 // centre and can land anywhere in the spray circle, so a dodge works only if
-// no part of the moved hitbox is inside it.
-//  - circle: the closest point is (displacement - hitbox radius) away.
-//  - ship model: the closest filled cell of the moved silhouette.
+// no part of the moved hitbox (its closest filled cell) is inside it.
 function updateVerdict(party, travelTime, sprayRadiusMeters, spraySigmas, sigma, dodges) {
-    const radiusMeters = party.stats.radius;
     const rows = VERDICT_ORDER.map((key) => dodges.find((d) => d.key === key)).map((d) => {
-        const closest = d.nearest ? d.nearest.dist : d.displacement - radiusMeters;
+        const closest = d.nearest.dist;
         const margin = closest - sprayRadiusMeters;
         const ok = margin > 0;
-        const hitbox = d.nearest
-            ? `Nearest part of ${party.shipModel.name}: ${closest.toFixed(2)} m from aim point`
-            : `Hitbox radius: ${radiusMeters.toFixed(1)} m`;
         // Details go in the hover text; the box itself just says the result.
         const pct = (p) => `${(100 * p).toFixed(p < 0.1 ? 2 : 1)}%`;
         const details = [
@@ -513,7 +465,7 @@ function updateVerdict(party, travelTime, sprayRadiusMeters, spraySigmas, sigma,
             `${ok ? 'Clears' : 'Short of'} the spray circle by ${Math.abs(margin).toFixed(2)} m`,
             `Acceleration: ${d.g.toFixed(1)} G`,
             `Moves ${d.displacement.toFixed(2)} m`,
-            hitbox,
+            `Nearest part of ${party.shipModel.name}: ${closest.toFixed(2)} m from aim point`,
             `Spray radius: ${sprayRadiusMeters.toFixed(2)} m`,
             `Projectile flight: ${travelTime.toFixed(3)} s`,
         ].join('\n');
@@ -549,7 +501,7 @@ function updateHeadings(party) {
     party.els.weaponSummary.textContent =
         `— ${s.speed.toFixed(0)} m/s · ${s.sprayAngle.toFixed(2)}° · circle ${s.spraySigmas.toFixed(1)}σ`;
     party.els.shipSummary.textContent =
-        (party.shipModel ? `— ${party.shipModel.name} model` : `— r ${s.radius.toFixed(1)} m`) +
+        (party.shipModel ? `— ${party.shipModel.name} model` : '') +
         (party.shipPreset === 'custom' ? '' : party.boostBox.checked ? ' · boost' : ' · no boost') +
         ` · side ${s.sideG.toFixed(1)} · up ${s.upG.toFixed(1)} · fwd ${s.forwardG.toFixed(1)} G`;
 }
@@ -607,7 +559,7 @@ function bestDodgesAt(party, distance) {
         key: d.key,
         label: d.label,
         chance: hitProbabilityFast(
-            party.shipModel ? party.shipModel[d.view] : circleView(party.stats.radius),
+            party.shipModel[d.view],
             d.dxM, d.dyM, sprayRadiusMeters / spraySigmas, sprayRadiusMeters),
     }));
     return RIBBON_ROWS.map(({ keys }) => options
@@ -784,7 +736,6 @@ function applyShipPreset(party, key) {
     const preset = shipPresets[key];
     party.boostBox.disabled = !preset; // Custom uses its slider values as they are
     if (preset) {
-        if (preset.radius !== undefined) setStat(party, 'radius', preset.radius);
         // Presets without measured per-direction figures use their one value for all.
         // Without boost, take the boost multiplier back out.
         const accel = (dir) => (preset.g ? preset.g[dir] : preset.acceleration) /
@@ -792,19 +743,12 @@ function applyShipPreset(party, key) {
         setStat(party, 'sideG', accel('side'));
         setStat(party, 'upG', accel('up'));
         setStat(party, 'forwardG', accel('forward'));
-        // Ships with an extracted model use its silhouette; others use the circle.
-        const model = preset.model && (window.SHIP_MODELS || []).find((m) => m.id === preset.model);
-        useShipModel(party, model ? { ...model, name: preset.name } : null);
+        const model = window.SHIP_MODELS.find((m) => m.id === preset.model);
+        party.shipModel = prepareShipModel({ ...model, name: preset.name }, party.fill);
         // Custom keeps the list of the ship it was adjusted from.
         useWeaponList(party, preset.weapons || weaponPresets);
     }
     shipChanged(party);
-}
-
-// Use an extracted ship model (from ships/ships.js), or null for the circle.
-function useShipModel(party, raw) {
-    party.shipModel = raw ? prepareShipModel(raw, party.fill) : null;
-    party.sliders.radius.disabled = !!party.shipModel;
 }
 
 // Moving a slider by hand switches that group's preset to Custom.
@@ -973,10 +917,10 @@ document.getElementById('distanceSlider').addEventListener('input', (e) => {
 
 window.addEventListener('resize', resizeCanvases);
 
-// Keyboard: arrow keys adjust the Pilot's hitbox radius (up/down) and side G (left/right).
+// Keyboard: left/right arrow keys adjust the Pilot's side G.
 window.addEventListener('keydown', (e) => {
     const pilot = parties[0];
-    const steps = { ArrowUp: ['radius', 0.1], ArrowDown: ['radius', -0.1], ArrowRight: ['sideG', 0.1], ArrowLeft: ['sideG', -0.1] };
+    const steps = { ArrowRight: ['sideG', 0.1], ArrowLeft: ['sideG', -0.1] };
     const step = steps[e.key];
     if (!step || e.target.matches('input, select')) return; // sliders and dropdowns handle their own keys
     const [key, delta] = step;
