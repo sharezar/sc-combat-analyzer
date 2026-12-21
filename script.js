@@ -106,12 +106,14 @@ function prepareShipView(raw, res, fill) {
     const widthM = cols * res;
     const heightM = rows * res;
     const filled = [];
+    const spans = []; // filled runs, for the ribbons: left x, right x, row middle y
     const mask = new Uint8Array(cols * rows);
     for (let y = 0; y < rows; y++) {
         let x = 0;
         let on = false;
         for (const n of runs[y]) {
-            if (on) {
+            if (on && n) {
+                spans.push(x * res - widthM / 2, (x + n) * res - widthM / 2, heightM / 2 - (y + 0.5) * res);
                 for (let i = x; i < x + n; i++) {
                     mask[y * cols + i] = 1;
                     filled.push((i + 0.5) * res - widthM / 2, heightM / 2 - (y + 0.5) * res);
@@ -135,7 +137,7 @@ function prepareShipView(raw, res, fill) {
         img.data.set([fill[0], fill[1], fill[2], edge ? 255 : 90], i * 4);
     }
     g.putImageData(img, 0, 0);
-    return { res, widthM, heightM, cells: new Float32Array(filled), image };
+    return { res, widthM, heightM, cells: new Float32Array(filled), spans: new Float32Array(spans), image };
 }
 
 // Draw a view's silhouette centred on (x, y) in canvas pixels.
@@ -209,7 +211,13 @@ function circleView(radius) {
             if (x * x + y * y <= radius * radius) cells.push(x, y);
         }
     }
-    const view = { radius, res, cells: new Float32Array(cells) };
+    const spans = [];
+    for (let j = -n; j < n; j++) {
+        const y = (j + 0.5) * res;
+        const w = Math.sqrt(Math.max(0, radius * radius - y * y));
+        if (w > 0) spans.push(-w, w, y);
+    }
+    const view = { radius, res, cells: new Float32Array(cells), spans: new Float32Array(spans) };
     if (circleViewCache.size > 8) circleViewCache.clear();
     circleViewCache.set(radius, view);
     return view;
@@ -274,12 +282,12 @@ function hitProbability(view, dx, dy, sigma, sprayRadius) {
 
 // The physics: flight time, spray radius, and each dodge's displacement in
 // metres (y up) relative to the aim point.
-function computeScene(party) {
+function computeScene(party, distance = distanceMeters) {
     const ship = party.stats;
     const weapon = otherParty(party).stats;
-    const travel_time = distanceMeters / weapon.speed;
+    const travel_time = distance / weapon.speed;
     const moveFor = (g) => 0.5 * 9.8 * g * Math.pow(travel_time, 2);
-    const sprayRadiusMeters = Math.tan(weapon.sprayAngle * Math.PI / 180) * distanceMeters;
+    const sprayRadiusMeters = Math.tan(weapon.sprayAngle * Math.PI / 180) * distance;
     const dodges = [
         { key: 'side', label: 'Side', g: ship.sideG, dirX: -1, dirY: 0, view: 'front' },
         { key: 'up', label: 'Up', g: ship.upG, dirX: 0, dirY: 1, view: 'front' },
@@ -535,6 +543,125 @@ function updateHeadings(party) {
 }
 
 // ---------------------------------------------------------------------------
+// Evasion ribbons above the distance slider
+// ---------------------------------------------------------------------------
+//
+// One ribbon per thrust direction, sampled every RIBBON_STEP metres. At each
+// distance both ships dodge the same way from the other's weapon; the one with
+// the lower hit chance has the advantage and colours that part of the ribbon.
+
+const RIBBON_STEP = 50;
+const RIBBON_EVEN = 0.005; // hit chances closer than this (0.5 points) count as even
+const RIBBON_FULL = 0.5; // difference in hit chance drawn at full strength
+const distanceSlider = document.getElementById('distanceSlider');
+
+// Same hit chance as hitProbability, but integrating each filled run of a row
+// at once instead of cell by cell. Fast enough for every distance; the spray
+// circle's edge is followed to within one row (2 cm on ship models).
+function hitProbabilityFast(view, dx, dy, sigma, sprayRadius) {
+    const { spans, res } = view;
+    const h = res / 2;
+    sigma = Math.max(sigma, res * 0.01);
+    const cut = sprayRadius > res * 0.05 ? sprayRadius : Infinity;
+    const inside = cut === Infinity ? 1 : 1 - Math.exp(-(cut * cut) / (2 * sigma * sigma));
+    const reach = Math.min(cut, res + 8 * sigma);
+    let p = 0;
+    let rowY = NaN, rowMass = 0, half = 0; // values shared by runs in one row
+    for (let i = 0; i < spans.length; i += 3) {
+        const y = spans[i + 2] + dy;
+        if (Math.abs(y) >= reach) continue;
+        if (y !== rowY) {
+            rowY = y;
+            rowMass = normalMass(y - h, y + h, sigma);
+            half = cut === Infinity ? Infinity : Math.sqrt(cut * cut - y * y);
+        }
+        const a = Math.max(spans[i] + dx, -half);
+        const b = Math.min(spans[i + 1] + dx, half);
+        if (b > a) p += rowMass * normalMass(a, b, sigma);
+    }
+    return Math.min(1, p / inside);
+}
+
+// Hit chance per dodge direction for one party at a distance.
+function hitChancesAt(party, distance) {
+    const { sprayRadiusMeters, spraySigmas, dodges } = computeScene(party, distance);
+    return dodges.map((d) => hitProbabilityFast(
+        party.shipModel ? party.shipModel[d.view] : circleView(party.stats.radius),
+        d.dxM, d.dyM, sprayRadiusMeters / spraySigmas, sprayRadiusMeters));
+}
+
+const ribbonDistances = [];
+for (let m = Number(distanceSlider.min); m <= Number(distanceSlider.max); m += RIBBON_STEP) ribbonDistances.push(m);
+let ribbons = []; // per direction: the ribbon element and its segments
+
+function buildRibbons() {
+    const marker = document.getElementById('ribbonMarker');
+    ribbons = computeScene(parties[0]).dodges.map((d, row) => {
+        const label = document.createElement('div');
+        label.className = 'ribbon-label';
+        label.textContent = d.label;
+        label.style.gridRow = row + 1;
+        const ribbon = document.createElement('div');
+        ribbon.className = 'ribbon';
+        ribbon.style.gridRow = row + 1;
+        ribbon.setAttribute('role', 'img');
+        const segments = ribbonDistances.map((m, i) => {
+            const seg = document.createElement('div');
+            // Each sample colours the 25 m either side of it; the ends get half.
+            seg.style.flexGrow = i === 0 || i === ribbonDistances.length - 1 ? 0.5 : 1;
+            ribbon.appendChild(seg);
+            return seg;
+        });
+        marker.before(label, ribbon);
+        return { label: d.label, ribbon, segments };
+    });
+}
+
+function updateRibbons() {
+    const chances = ribbonDistances.map((m) => parties.map((p) => hitChancesAt(p, m)));
+    const pct = (p) => `${(100 * p).toFixed(p < 0.1 ? 2 : 1)}%`;
+    ribbons.forEach(({ label, ribbon, segments }, dir) => {
+        const count = parties.map(() => 0);
+        segments.forEach((seg, i) => {
+            const [a, b] = chances[i].map((c) => c[dir]);
+            const diff = Math.abs(a - b);
+            const winner = diff < RIBBON_EVEN ? null : parties[a < b ? 0 : 1];
+            if (winner) {
+                count[parties.indexOf(winner)]++;
+                const strength = 0.3 + 0.7 * Math.min(1, diff / RIBBON_FULL);
+                seg.style.backgroundColor = `rgba(${winner.fill.join(', ')}, ${strength.toFixed(3)})`;
+            } else {
+                seg.style.backgroundColor = '';
+            }
+            seg.title = [
+                `${label} at ${ribbonDistances[i]} m: ${winner ? `${winner.title} advantage` : 'even'}`,
+                `${parties[0].title} hit chance: ${pct(a)}`,
+                `${parties[1].title} hit chance: ${pct(b)}`,
+            ].join('\n');
+        });
+        ribbon.setAttribute('aria-label', `${label}: ` +
+            parties.map((p, i) => `${p.title} has the advantage at ${count[i]}`).join(', ') +
+            ` of ${segments.length} distances`);
+    });
+}
+
+// Recalculate at most once per frame, however many settings just changed.
+let ribbonsPending = false;
+function queueRibbons() {
+    if (ribbonsPending) return;
+    ribbonsPending = true;
+    requestAnimationFrame(() => {
+        ribbonsPending = false;
+        updateRibbons();
+    });
+}
+
+function updateRibbonMarker() {
+    const min = Number(distanceSlider.min), max = Number(distanceSlider.max);
+    document.getElementById('ribbonMarker').style.setProperty('--at', (distanceMeters - min) / (max - min));
+}
+
+// ---------------------------------------------------------------------------
 // Changes
 // ---------------------------------------------------------------------------
 
@@ -543,9 +670,11 @@ function updateHeadings(party) {
 function weaponChanged(party, fit = true) {
     redraw(otherParty(party), fit);
     updateHeadings(party);
+    queueRibbons();
 }
 function shipChanged(party) {
     redraw(party, true);
+    queueRibbons();
 }
 
 function setStat(party, key, value) {
@@ -736,6 +865,8 @@ function buildParty(party) {
 // ---------------------------------------------------------------------------
 
 parties.forEach(buildParty);
+buildRibbons();
+updateRibbonMarker();
 
 // Select each party's default presets (radio buttons and values).
 for (const party of parties) {
@@ -749,6 +880,7 @@ for (const party of parties) {
 document.getElementById('distanceSlider').addEventListener('input', (e) => {
     distanceMeters = parseFloat(e.target.value);
     document.getElementById('distanceValue').textContent = distanceMeters.toFixed(0);
+    updateRibbonMarker();
     redraw(parties[0], true);
 });
 

@@ -13,7 +13,18 @@
         <div class="controls">
             <div class="control-group">
                 <label for="distanceSlider">Distance: <span id="distanceValue">360</span> meters</label>
-                <input type="range" id="distanceSlider" min="0" max="3000" step="10" value="360">
+                <div class="ribbon-legend">
+                    Evasion advantage:
+                    <span class="legend-pilot">Pilot</span>
+                    <span class="legend-opponent">Opponent</span>
+                    <span class="legend-even">Even</span>
+                    <span class="legend-note">stronger color = bigger difference in hit chance</span>
+                </div>
+                <!-- Ribbons (one per thrust direction) are added by script.js -->
+                <div class="ribbons">
+                    <div id="ribbonMarker" class="ribbon-marker"></div>
+                    <input type="range" id="distanceSlider" min="0" max="1500" step="10" value="360">
+                </div>
             </div>
         </div>
 

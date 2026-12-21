@@ -86,6 +86,82 @@ h1 {
     gap: 20px;
 }
 
+/* Evasion ribbons, lined up with the distance slider below them */
+.ribbons {
+    --thumb: 20px; /* the slider thumb's centre stops half of this from each end */
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 10px;
+    row-gap: 4px;
+    align-items: center;
+}
+
+.ribbon-label {
+    grid-column: 1;
+    text-align: right;
+    font-size: 0.9rem;
+    color: #b0c4de;
+}
+
+.ribbon {
+    grid-column: 2;
+    display: flex;
+    height: 18px;
+    margin: 0 calc(var(--thumb) / 2);
+    border-radius: 4px;
+    overflow: hidden;
+    background: #11151f;
+}
+
+.ribbon > div {
+    flex: 1 1 0;
+    background-color: #3a4152; /* even */
+}
+
+.ribbon-marker {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: stretch;
+    justify-self: start;
+    width: 2px;
+    margin-left: calc(var(--thumb) / 2 - 1px + var(--at, 0) * (100% - var(--thumb)));
+    background: #ffffff;
+    box-shadow: 0 0 3px #000000;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.ribbons input[type="range"] {
+    grid-column: 2;
+    grid-row: 4;
+    margin: 6px 0 0;
+}
+
+.ribbon-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 14px;
+    font-size: 0.9rem;
+    color: #b0c4de;
+}
+
+.ribbon-legend span:not(.legend-note)::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    border-radius: 3px;
+    vertical-align: -1px;
+    background: var(--swatch);
+}
+
+.legend-pilot { --swatch: rgb(0, 123, 255); }
+.legend-opponent { --swatch: rgb(220, 53, 69); }
+.legend-even { --swatch: #3a4152; }
+.legend-note { color: #8a9bb5; }
+
 /* Preset groups styling */
 .preset-groups {
     display: flex;
