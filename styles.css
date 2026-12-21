@@ -76,45 +76,30 @@ h1 {
 
 .disclaimer {
     margin-top: 24px;
-    padding: 16px 20px;
-    background: rgba(30, 35, 55, 0.8);
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #b0c4de;
-    font-size: 0.9rem;
+    padding: 0 4px;
+    color: #7d8aa3;
+    font-size: 0.75rem;
     line-height: 1.5;
     text-align: left;
 }
 
 .disclaimer h2 {
-    margin-bottom: 6px;
-    font-size: 1rem;
-    color: #ffffff;
+    margin-bottom: 4px;
+    font-size: 0.8rem;
 }
 
 .disclaimer ul {
-    padding-left: 20px;
-}
-
-.disclaimer li {
-    break-inside: avoid;
-}
-
-@media (min-width: 1101px) {
-    .disclaimer ul {
-        columns: 2;
-        column-gap: 50px;
-    }
+    padding-left: 16px;
 }
 
 .disclaimer p {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .disclaimer a {
-    color: #6ea8fe;
+    color: inherit;
 }
 
 /* Shared controls (distance), above the columns */
