@@ -1,4 +1,4 @@
-// Ship Displacement Calculator
+// SC Combat Analyzer
 //
 // Two parties, Pilot (blue) and Opponent (red), each with a weapon and a ship.
 // Each party's column shows its own ship dodging the OTHER party's weapon at
