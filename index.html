@@ -41,8 +41,24 @@
             <section class="party" data-party="opponent"></section>
         </div>
 
+        <!-- Hidden for release: remove "hidden" to show the rebalanced values option -->
+        <div class="rebalance" hidden>
+            <label>
+                <input type="checkbox" id="rebalanceBox" autocomplete="off"> Use rebalanced G values
+            </label>
+            <p>
+                Suggested values, not the game's. Forward is compressed to 19–24 G for every ship except gunships.
+                Up and side bring those ships closer to an Arrow's evasion against a CF337 at 500 m,
+                with interceptors (M60, M80, Buccaneer) going only halfway.
+            </p>
+        </div>
+
         <footer class="disclaimer">
             <h2>Disclaimer</h2>
+            <div class="disclaimer-lead">
+                The information presented here only represents the hitbox displacement potential of a ship's raw G values.
+                A number of assumptions are made that will not reflect actual gameplay:
+            </div>
             <ul>
                 <li>Assumes the PIP is velocity-only, and that pilots aim directly at the PIP without predicting movement.</li>
                 <li>Only covers displacement of the hull's hitbox, not the shield bubble.</li>

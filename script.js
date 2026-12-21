@@ -9,6 +9,8 @@
 // Presets and slider definitions
 // ---------------------------------------------------------------------------
 
+// sprayAngle: the game's spread value in degrees, taken as the full width of the
+// cone (an in-game test at 500 m fitted this, not the center-to-edge angle).
 const weaponPresets = {
     weapon1: { name: 'CF337', speed: 1480, sprayAngle: 0.6 },
     weapon2: { name: 'NDB30', speed: 1258, sprayAngle: 0.55 },
@@ -35,6 +37,7 @@ const perseusWeaponPresets = {
 // weapons: the ship's own weapon list, if it can't use the usual weaponPresets.
 const shipPresets = {
     m60: { name: 'M60', acceleration: 7.4, g: { forward: 29.3, up: 7.4, side: 7.5 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, model: 'm60' },
+    skylark: { name: 'Skylark', acceleration: 12.9, g: { forward: 20.4, up: 12.9, side: 12.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'skylark' },
     arrow: { name: 'Arrow', acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'arrow' },
     l21: { name: 'L21', acceleration: 13.2, g: { forward: 20.8, up: 13.2, side: 13.0 }, boost: { forward: 1.4, up: 1.3, side: 1.35 }, model: 'l21', weapons: l21WeaponPresets },
     buccaneer: { name: 'Buccaneer', acceleration: 7.9, g: { forward: 24.8, up: 7.9, side: 5.9 }, boost: { forward: 1.7, up: 1.35, side: 1.35 }, model: 'buccaneer' },
@@ -45,17 +48,37 @@ const shipPresets = {
     perseus: { name: 'Perseus', acceleration: 3.4, g: { forward: 8.3, up: 3.4, side: 2.8 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'perseus', weapons: perseusWeaponPresets },
 };
 
+// Suggested g values (full boost), used instead of each ship's own while "Use
+// rebalanced G values" is on.
+//  - forward: every ship except gunships, squeezed in proportion from the game's
+//    16.3-29.3 G range into 19-24 G.
+//  - up, side: match the evasion of an Arrow hitbox with 14.6 G up and 14 G side
+//    against a CF337 at 500 m, with side capped at up. The interceptors (M60, M80,
+//    Buccaneer) go halfway there from their own values.
+// Ships not listed don't change.
+const rebalancedG = {
+    m60: { forward: 24.0, up: 10.6, side: 9.6 },
+    skylark: { forward: 20.6, up: 14.2, side: 8.5 },
+    arrow: { forward: 20.5, up: 14.6, side: 14.0 },
+    l21: { forward: 20.7, up: 16.2, side: 13.4 },
+    buccaneer: { forward: 22.3, up: 11.5, side: 10.5 },
+    hornet: { forward: 19.5, up: 16.1, side: 16.1 },
+    f8c: { forward: 19.0, up: 15.8, side: 15.8 },
+    m80: { forward: 21.7, up: 10.8, side: 10.8 },
+};
+const rebalanceBox = document.getElementById('rebalanceBox');
+
 // Sliders in each party's collapsed "Weapon stats" / "Ship stats" sections.
 // spraySigmas: the spray circle's edge in standard deviations of a normal
 // spread, which is cut off at the circle (no round lands outside it).
 const WEAPON_SLIDERS = [
     { key: 'speed', label: 'Projectile Speed', unit: ' m/s', min: 1000, max: 5000, step: 10, value: 1800, digits: 0 },
-    { key: 'sprayAngle', label: 'Spray Angle', unit: '°', min: 0, max: 3, step: 0.01, value: 0.6, digits: 2 },
+    { key: 'sprayAngle', label: 'Spray Angle', unit: '° (full width)', min: 0, max: 3, step: 0.01, value: 0.6, digits: 2 },
     { key: 'spraySigmas', label: 'Spray circle edge at', unit: 'σ of a normal spread (none land outside)', min: 1, max: 4, step: 0.1, value: 2, digits: 1 },
 ];
 const SHIP_SLIDERS = [
-    { key: 'sideG', label: 'Side Acceleration', unit: 'G', min: 0, max: 20, step: 0.1, value: 10, digits: 1 },
-    { key: 'upG', label: 'Up Acceleration', unit: 'G', min: 0, max: 20, step: 0.1, value: 10, digits: 1 },
+    { key: 'sideG', label: 'Side Acceleration', unit: 'G', min: 0, max: 30, step: 0.1, value: 10, digits: 1 },
+    { key: 'upG', label: 'Up Acceleration', unit: 'G', min: 0, max: 30, step: 0.1, value: 10, digits: 1 },
     { key: 'forwardG', label: 'Forward Acceleration', unit: 'G', min: 0, max: 40, step: 0.1, value: 10, digits: 1 },
 ];
 const ALL_SLIDERS = [...WEAPON_SLIDERS, ...SHIP_SLIDERS];
@@ -279,7 +302,8 @@ function computeScene(party, distance = distanceMeters) {
     const weapon = otherParty(party).stats;
     const travel_time = distance / weapon.speed;
     const moveFor = (g) => 0.5 * 9.8 * g * Math.pow(travel_time, 2);
-    const sprayRadiusMeters = Math.tan(weapon.sprayAngle * Math.PI / 180) * distance;
+    // The spray angle is the full width of the cone, so the radius uses half of it.
+    const sprayRadiusMeters = Math.tan(weapon.sprayAngle / 2 * Math.PI / 180) * distance;
     const dodges = [
         { key: 'side', label: 'Side', g: ship.sideG, dirX: -1, dirY: 0, view: 'front' },
         { key: 'up', label: 'Up', g: ship.upG, dirX: 0, dirY: 1, view: 'front' },
@@ -505,6 +529,7 @@ function updateHeadings(party) {
     party.els.shipSummary.textContent =
         (party.shipModel ? `— ${party.shipModel.name} model` : '') +
         (party.shipPreset === 'custom' ? '' : party.boostBox.checked ? ' · boost' : ' · no boost') +
+        (rebalanceBox.checked && rebalancedG[party.shipPreset] ? ' · rebalanced' : '') +
         ` · side ${s.sideG.toFixed(1)} · up ${s.upG.toFixed(1)} · fwd ${s.forwardG.toFixed(1)} G`;
 }
 
@@ -740,7 +765,8 @@ function applyShipPreset(party, key) {
     if (preset) {
         // Presets without measured per-direction figures use their one value for all.
         // Without boost, take the boost multiplier back out.
-        const accel = (dir) => (preset.g ? preset.g[dir] : preset.acceleration) /
+        const g = (rebalanceBox.checked && rebalancedG[key]) || preset.g;
+        const accel = (dir) => (g ? g[dir] : preset.acceleration) /
             (preset.boost && !party.boostBox.checked ? preset.boost[dir] : 1);
         setStat(party, 'sideG', accel('side'));
         setStat(party, 'upG', accel('up'));
@@ -915,6 +941,10 @@ document.getElementById('distanceSlider').addEventListener('input', (e) => {
     document.getElementById('distanceValue').textContent = distanceMeters.toFixed(0);
     updateRibbonMarker();
     redraw(parties[0], true);
+});
+
+rebalanceBox.addEventListener('change', () => {
+    for (const party of parties) applyShipPreset(party, party.shipPreset);
 });
 
 window.addEventListener('resize', resizeCanvases);
