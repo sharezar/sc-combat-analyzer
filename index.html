@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ship Displacement Calculator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Ship Displacement Calculator</h1>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="distanceSlider">Distance: <span id="distanceValue">360</span> meters</label>
+                <input type="range" id="distanceSlider" min="0" max="3000" step="10" value="360">
+            </div>
+        </div>
+
+        <!-- One column per party, built from #partyTemplate by script.js.
+             Each canvas shows that party's ship dodging the other party's weapon. -->
+        <div class="parties">
+            <section class="party" data-party="pilot"></section>
+            <section class="party" data-party="opponent"></section>
+        </div>
+    </div>
+
+    <template id="partyTemplate">
+        <h2 class="party-title"></h2>
+        <div class="party-subtitle"></div>
+        <canvas class="party-canvas"></canvas>
+        <div class="verdicts"></div>
+        <div class="preset-groups">
+            <div class="control-group">
+                <label>Ship:</label>
+                <div class="ship-presets"></div>
+                <details class="preset-advanced">
+                    <summary>Ship stats <span class="preset-summary ship-summary"></span></summary>
+                    <div class="ship-sliders"></div>
+                </details>
+            </div>
+            <div class="control-group">
+                <label>Weapon:</label>
+                <div class="weapon-presets"></div>
+                <details class="preset-advanced">
+                    <summary>Weapon stats <span class="preset-summary weapon-summary"></span></summary>
+                    <div class="weapon-sliders"></div>
+                </details>
+            </div>
+        </div>
+    </template>
+
+    <script src="ships/ships.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

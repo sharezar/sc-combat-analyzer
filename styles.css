@@ -1,0 +1,337 @@
+* {
+    /* Reset and base styles */
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    color: #ffffff;
+}
+
+.container {
+    background: rgba(20, 25, 40, 0.9);
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    text-align: center;
+    max-width: 1700px;
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+h1 {
+    color: #ffffff;
+    margin-bottom: 30px;
+    font-size: 2rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    background: #00f260;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Pilot / Opponent columns, side by side */
+.parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.party {
+    min-width: 0; /* let the canvas shrink inside the grid */
+    padding: 16px;
+    background: rgba(30, 35, 55, 0.8);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 4px solid var(--party-color);
+}
+
+.party-title {
+    color: var(--party-color);
+    font-size: 1.5rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.party-subtitle {
+    color: #b0c4de;
+    margin-bottom: 10px;
+}
+
+@media (max-width: 1100px) {
+    .parties {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Shared controls (distance), above the columns */
+.controls {
+    margin-bottom: 24px;
+    padding: 20px;
+    background: rgba(30, 35, 55, 0.8);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Preset groups styling */
+.preset-groups {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: flex-start;
+    margin-top: 10px;
+}
+
+.preset-groups > .control-group {
+    flex: 1;
+    min-width: 0;
+    background: rgba(40, 45, 65, 0.8);
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.preset-groups label {
+    font-size: 1.1rem;
+    color: #ffffff;
+    margin-bottom: 15px;
+    display: block;
+    text-align: center;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.preset-groups .ship-presets label,
+.preset-groups .weapon-presets label {
+    text-align: left;
+}
+
+.preset-groups input[type="radio"] {
+    margin-right: 8px;
+    cursor: pointer;
+}
+
+.preset-groups label[for] {
+    font-size: 1rem;
+    color: #b0c4de;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+@media (max-width: 700px) {
+    .preset-groups {
+        flex-direction: column;
+    }
+
+    .preset-groups > .control-group {
+        width: 100%;
+    }
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+label {
+    display: block;
+    font-size: 1.2rem;
+    color: #b0c4de;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+/* Slider styling */
+input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+}
+
+input[type="range"]:focus {
+    outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #00f260;
+    cursor: pointer;
+    margin-top: -8px;
+    box-shadow: 0 2px 10px rgba(0, 242, 96, 0.5);
+    transition: transform 0.2s;
+    border: 2px solid #ffffff;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    background: #ffffff;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 6px;
+    cursor: pointer;
+    background: linear-gradient(90deg, #333, #666, #333);
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+input[type="range"]::-moz-range-thumb {
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #00f260;
+    cursor: pointer;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 242, 96, 0.5);
+    transition: transform 0.2s;
+}
+
+input[type="range"]::-moz-range-thumb:hover {
+    transform: scale(1.2);
+    background: #ffffff;
+}
+
+input[type="range"]::-moz-range-track {
+    width: 100%;
+    height: 6px;
+    cursor: pointer;
+    background: linear-gradient(90deg, #333, #666, #333);
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+input[type="range"]:disabled {
+    opacity: 0.4;
+}
+
+/* Canvas: fills its column; script.js matches its drawing size to this */
+canvas {
+    display: block;
+    width: 100%;
+    height: 450px;
+    background: linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    cursor: grab;
+    touch-action: none;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+canvas.panning {
+    cursor: grabbing;
+}
+
+canvas:hover {
+    box-shadow: 0 0 20px rgba(0, 242, 96, 0.3);
+    border-color: #00f260;
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 20px;
+        background: rgba(20, 25, 40, 0.95);
+    }
+
+    h1 {
+        font-size: 1.5rem;
+        background: linear-gradient(45deg, #ff00cc, #333399);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    canvas {
+        height: 320px;
+    }
+}
+
+/* Dodge verdict banners: one per dodge direction, side by side */
+.verdicts {
+    margin: 12px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.verdicts .verdict {
+    flex: 1 1 150px;
+    cursor: help;
+}
+
+.verdict {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    border: 1px solid transparent;
+}
+
+.verdict-dodge {
+    background: rgba(40, 167, 69, 0.2);
+    border-color: #28a745;
+    color: #5be07a;
+}
+
+.verdict-hit {
+    background: rgba(220, 53, 69, 0.2);
+    border-color: #dc3545;
+    color: #ff6b7a;
+}
+
+/* Collapsed stat sliders under each preset list */
+.preset-advanced {
+    margin-top: 15px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    text-align: left;
+}
+
+.preset-advanced summary {
+    cursor: pointer;
+    color: #b0c4de;
+    font-weight: 600;
+    user-select: none;
+}
+
+.preset-advanced .preset-summary {
+    color: #8a9bb5;
+    font-weight: normal;
+    font-size: 0.9rem;
+}
+
+.preset-advanced[open] summary {
+    margin-bottom: 12px;
+}
+
+.preset-groups .preset-advanced .control-group {
+    margin-bottom: 12px;
+}
+
+.preset-groups .preset-advanced label[for] {
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+}
