@@ -15,17 +15,32 @@ const weaponPresets = {
     m5a: { name: 'M5A', speed: 1184, sprayAngle: 0.4 },
 };
 
+// The L21's own guns, offered instead of the list above while it is selected.
+const l21WeaponPresets = {
+    relentless: { name: 'Relentless', speed: 1296, sprayAngle: 0.6 },
+    axiom: { name: 'Axiom', speed: 1440, sprayAngle: 0.55 },
+};
+
+// The Perseus adds its turret cannons to the usual list.
+const perseusWeaponPresets = {
+    ...weaponPresets,
+    medusa: { name: 'Medusa', speed: 1016, sprayAngle: 0.25 },
+};
+
 // acceleration: the G used when a preset has no per-direction figures.
 // g: per-direction thruster acceleration in G at full boost, calculated from the game's p4k data
 // (thrust x scale x boost / mass with the default loadout)
 // boost: the boost multiplier included in each g; divided out when Boost is off
 // model: id of an extracted silhouette in ships/ships.js to use instead of the circle.
+// weapons: the ship's own weapon list, if it can't use the usual weaponPresets.
 const shipPresets = {
     m60: { name: 'M60', acceleration: 7.4, g: { forward: 29.3, up: 7.4, side: 7.5 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, model: 'm60' },
     arrow: { name: 'Arrow', radius: 2.5, acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'arrow' },
+    l21: { name: 'L21', acceleration: 13.2, g: { forward: 20.8, up: 13.2, side: 13.0 }, boost: { forward: 1.4, up: 1.3, side: 1.35 }, model: 'l21', weapons: l21WeaponPresets },
     hornet: { name: 'F7A MK2 Hornet', radius: 3.5, acceleration: 10.8, g: { forward: 17.6, up: 10.8, side: 10.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, model: 'f7a-mk2' },
     f8c: { name: 'F8C', radius: 4.5, acceleration: 8.3, g: { forward: 16.3, up: 8.3, side: 9.5 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'f8c' },
     paladin: { name: 'Paladin', radius: 15.0, acceleration: 4.5, g: { forward: 5.4, up: 4.5, side: 3.4 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'paladin' },
+    perseus: { name: 'Perseus', acceleration: 3.4, g: { forward: 8.3, up: 3.4, side: 2.8 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'perseus', weapons: perseusWeaponPresets },
 };
 
 // Sliders in each party's collapsed "Weapon stats" / "Ship stats" sections.
@@ -471,6 +486,8 @@ function drawScene(party) {
     updateVerdict(party, travel_time, sprayRadiusMeters, spraySigmas, sigma, dodges);
 }
 
+const VERDICT_ORDER = ['forward', 'up', 'side']; // left to right
+
 // Show, for each dodge, whether the ship can move its whole hitbox outside
 // the spray circle before the projectile arrives, and the chance of being hit
 // with a normally distributed spray. Shots are aimed at the ship's starting
@@ -480,7 +497,7 @@ function drawScene(party) {
 //  - ship model: the closest filled cell of the moved silhouette.
 function updateVerdict(party, travelTime, sprayRadiusMeters, spraySigmas, sigma, dodges) {
     const radiusMeters = party.stats.radius;
-    const rows = dodges.map((d) => {
+    const rows = VERDICT_ORDER.map((key) => dodges.find((d) => d.key === key)).map((d) => {
         const closest = d.nearest ? d.nearest.dist : d.displacement - radiusMeters;
         const margin = closest - sprayRadiusMeters;
         const ok = margin > 0;
@@ -524,7 +541,7 @@ function drawGrid(party) {
 
 // Subtitle and the collapsed sections' current values.
 const shipName = (party) => (party.shipPreset === 'custom' ? 'custom ship' : shipPresets[party.shipPreset].name);
-const weaponName = (party) => (party.weaponPreset === 'custom' ? 'custom weapon' : weaponPresets[party.weaponPreset].name);
+const weaponName = (party) => (party.weaponPreset === 'custom' ? 'custom weapon' : party.weaponList[party.weaponPreset].name);
 function updateHeadings(party) {
     const s = party.stats;
     const other = otherParty(party);
@@ -743,12 +760,23 @@ function setStat(party, key, value) {
 
 function applyWeaponPreset(party, key) {
     party.weaponPreset = key;
-    const preset = weaponPresets[key];
+    const preset = party.weaponList[key];
     if (preset) {
+        party.lastWeapon.set(party.weaponList, key);
         setStat(party, 'speed', preset.speed);
         setStat(party, 'sprayAngle', preset.sprayAngle);
     }
     weaponChanged(party);
+}
+
+// Show the weapon list that goes with the party's ship. Each list remembers its
+// last pick (see lastWeapon for the starting picks); a Custom weapon is left alone.
+function useWeaponList(party, list) {
+    if (party.weaponList === list) return;
+    party.weaponList = list;
+    const key = party.weaponPreset === 'custom' ? 'custom' : party.lastWeapon.get(list) || Object.keys(list)[0];
+    fillPresetSelect(party.els.weaponPresets, list, key);
+    applyWeaponPreset(party, key);
 }
 
 function applyShipPreset(party, key) {
@@ -767,6 +795,8 @@ function applyShipPreset(party, key) {
         // Ships with an extracted model use its silhouette; others use the circle.
         const model = preset.model && (window.SHIP_MODELS || []).find((m) => m.id === preset.model);
         useShipModel(party, model ? { ...model, name: preset.name } : null);
+        // Custom keeps the list of the ship it was adjusted from.
+        useWeaponList(party, preset.weapons || weaponPresets);
     }
     shipChanged(party);
 }
@@ -780,7 +810,7 @@ function useShipModel(party, raw) {
 // Moving a slider by hand switches that group's preset to Custom.
 function markCustom(party, group) {
     party[group === 'weapon' ? 'weaponPreset' : 'shipPreset'] = 'custom';
-    party.root.querySelector(`input[name="${party.key}-${group}"][value="custom"]`).checked = true;
+    party.els[`${group}Presets`].value = 'custom';
     if (group === 'ship') party.boostBox.disabled = true;
 }
 
@@ -788,24 +818,10 @@ function markCustom(party, group) {
 // Building each party's column
 // ---------------------------------------------------------------------------
 
-function buildPresetRadios(container, party, group, presets) {
-    const name = `${party.key}-${group}`;
-    const options = [...Object.entries(presets).map(([k, p]) => [k, p.name]), ['custom', 'Custom']];
-    for (const [value, text] of options) {
-        const label = document.createElement('label');
-        const input = document.createElement('input');
-        input.type = 'radio';
-        input.name = name;
-        input.value = value;
-        input.checked = value === 'custom';
-        label.append(input, ` ${text}`);
-        container.appendChild(label);
-    }
-    container.addEventListener('change', (e) => {
-        if (e.target.name !== name) return;
-        if (group === 'weapon') applyWeaponPreset(party, e.target.value);
-        else applyShipPreset(party, e.target.value);
-    });
+function fillPresetSelect(select, presets, selected = 'custom') {
+    const options = [...Object.entries(presets).map(([key, p]) => [key, p.name]), ['custom', 'Custom']];
+    select.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
+    select.value = selected;
 }
 
 function buildSliders(container, party, group, defs) {
@@ -904,20 +920,27 @@ function buildParty(party) {
         sliders: {},
         valueEls: {},
         weaponPreset: 'custom',
+        weaponList: weaponPresets,
+        // weapon list -> last preset picked from it; lists not here start on their first weapon
+        lastWeapon: new Map([[perseusWeaponPresets, 'medusa']]),
         shipPreset: 'custom',
         shipModel: null,
         view: { zoom: 1, pixelsPerMeter: PIXELS_PER_METER, panX: 0, panY: 0 },
         els: {
             subtitle: root.querySelector('.party-subtitle'),
             verdicts: root.querySelector('.verdicts'),
+            shipPresets: root.querySelector('.ship-presets'),
+            weaponPresets: root.querySelector('.weapon-presets'),
             weaponSummary: root.querySelector('.weapon-summary'),
             shipSummary: root.querySelector('.ship-summary'),
         },
     });
     party.ctx = party.canvas.getContext('2d');
     root.querySelector('.party-title').textContent = party.title;
-    buildPresetRadios(root.querySelector('.weapon-presets'), party, 'weapon', weaponPresets);
-    buildPresetRadios(root.querySelector('.ship-presets'), party, 'ship', shipPresets);
+    fillPresetSelect(party.els.weaponPresets, weaponPresets);
+    fillPresetSelect(party.els.shipPresets, shipPresets);
+    party.els.weaponPresets.addEventListener('change', (e) => applyWeaponPreset(party, e.target.value));
+    party.els.shipPresets.addEventListener('change', (e) => applyShipPreset(party, e.target.value));
     buildSliders(root.querySelector('.weapon-sliders'), party, 'weapon', WEAPON_SLIDERS);
     buildSliders(root.querySelector('.ship-sliders'), party, 'ship', SHIP_SLIDERS);
     party.boostBox.addEventListener('change', () => applyShipPreset(party, party.shipPreset));
@@ -932,10 +955,10 @@ parties.forEach(buildParty);
 buildRibbons();
 updateRibbonMarker();
 
-// Select each party's default presets (radio buttons and values).
+// Select each party's default presets (dropdowns and values).
 for (const party of parties) {
     for (const [group, key] of Object.entries(party.defaults)) {
-        party.root.querySelector(`input[name="${party.key}-${group}"][value="${key}"]`).checked = true;
+        party.els[`${group}Presets`].value = key;
         if (group === 'weapon') applyWeaponPreset(party, key);
         else applyShipPreset(party, key);
     }
@@ -955,7 +978,7 @@ window.addEventListener('keydown', (e) => {
     const pilot = parties[0];
     const steps = { ArrowUp: ['radius', 0.1], ArrowDown: ['radius', -0.1], ArrowRight: ['sideG', 0.1], ArrowLeft: ['sideG', -0.1] };
     const step = steps[e.key];
-    if (!step || e.target.matches('input')) return; // sliders and radios handle their own keys
+    if (!step || e.target.matches('input, select')) return; // sliders and dropdowns handle their own keys
     const [key, delta] = step;
     const s = pilot.sliders[key];
     setStat(pilot, key, Math.min(parseFloat(s.max), Math.max(parseFloat(s.min), pilot.stats[key] + delta)));

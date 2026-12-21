@@ -28,16 +28,11 @@ body {
 }
 
 h1 {
-    color: #ffffff;
+    color: #e6ebf5;
     margin-bottom: 30px;
     font-size: 2rem;
     text-transform: uppercase;
     letter-spacing: 2px;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-    background: #00f260;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
 }
 
 /* Pilot / Opponent columns, side by side */
@@ -242,9 +237,22 @@ h1 {
     letter-spacing: 1px;
 }
 
-.preset-groups .ship-presets label,
-.preset-groups .weapon-presets label {
-    text-align: left;
+.preset-groups select {
+    width: 100%;
+    padding: 9px 10px;
+    font: inherit;
+    font-weight: 600;
+    color: #ffffff;
+    background: #1c2136;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+.preset-groups select:hover,
+.preset-groups select:focus-visible {
+    border-color: var(--party-color);
 }
 
 .preset-groups .boost {
@@ -260,8 +268,7 @@ h1 {
     cursor: default;
 }
 
-.preset-groups input[type="checkbox"],
-.preset-groups input[type="radio"] {
+.preset-groups input[type="checkbox"] {
     margin-right: 8px;
     cursor: pointer;
 }
@@ -399,10 +406,6 @@ canvas:hover {
 
     h1 {
         font-size: 1.5rem;
-        background: linear-gradient(45deg, #ff00cc, #333399);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
     }
 
     canvas {
