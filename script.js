@@ -370,16 +370,9 @@ function drawScene(party) {
         y: centerY - d.dyM * pixelsPerMeter,
     }));
 
-    // Spray density: orange shading that follows the normal distribution.
-    // It stops at the spray circle, where the spread is cut off.
+    // Spray area: an even orange tint inside the spray circle.
     if (sprayRadiusPixels > 1) {
-        const grad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, sprayRadiusPixels);
-        for (let i = 0; i <= 12; i++) {
-            const r = i / 12; // fraction of the spray radius
-            const density = Math.exp(-(r * spraySigmas) * (r * spraySigmas) / 2);
-            grad.addColorStop(r, `rgba(255, 152, 0, ${(0.35 * density).toFixed(3)})`);
-        }
-        ctx.fillStyle = grad;
+        ctx.fillStyle = 'rgba(255, 152, 0, 0.15)';
         ctx.beginPath();
         ctx.arc(centerX, centerY, sprayRadiusPixels, 0, 2 * Math.PI);
         ctx.fill();
@@ -838,7 +831,7 @@ function buildSliders(container, party, group, defs) {
             value.textContent = party.stats[def.key].toFixed(def.digits);
             markCustom(party, group);
             if (group === 'ship') shipChanged(party);
-            // The spray σ only changes shading and hit chances, not the layout.
+            // The spray σ only changes hit chances, not the layout.
             else weaponChanged(party, def.key !== 'spraySigmas');
         });
     }
