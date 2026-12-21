@@ -37,8 +37,10 @@ const shipPresets = {
     m60: { name: 'M60', acceleration: 7.4, g: { forward: 29.3, up: 7.4, side: 7.5 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, model: 'm60' },
     arrow: { name: 'Arrow', acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'arrow' },
     l21: { name: 'L21', acceleration: 13.2, g: { forward: 20.8, up: 13.2, side: 13.0 }, boost: { forward: 1.4, up: 1.3, side: 1.35 }, model: 'l21', weapons: l21WeaponPresets },
+    buccaneer: { name: 'Buccaneer', acceleration: 7.9, g: { forward: 24.8, up: 7.9, side: 5.9 }, boost: { forward: 1.7, up: 1.35, side: 1.35 }, model: 'buccaneer' },
     hornet: { name: 'F7A MK2 Hornet', acceleration: 10.8, g: { forward: 17.6, up: 10.8, side: 10.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, model: 'f7a-mk2' },
     f8c: { name: 'F8C', acceleration: 8.3, g: { forward: 16.3, up: 8.3, side: 9.5 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'f8c' },
+    m80: { name: 'M80', acceleration: 6.2, g: { forward: 23.4, up: 6.2, side: 6.2 }, boost: { forward: 1.65, up: 1.3, side: 1.35 }, model: 'm80' },
     paladin: { name: 'Paladin', acceleration: 4.5, g: { forward: 5.4, up: 4.5, side: 3.4 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'paladin' },
     perseus: { name: 'Perseus', acceleration: 3.4, g: { forward: 8.3, up: 3.4, side: 2.8 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'perseus', weapons: perseusWeaponPresets },
 };
