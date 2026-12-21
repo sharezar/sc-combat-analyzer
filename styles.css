@@ -365,13 +365,16 @@ canvas:hover {
     border: 1px solid transparent;
 }
 
-.verdict-dodge {
+/* Green is good for the Pilot, so the Opponent's boxes swap colors. */
+.verdict-dodge,
+.party[data-party="opponent"] .verdict-hit {
     background: rgba(40, 167, 69, 0.2);
     border-color: #28a745;
     color: #5be07a;
 }
 
-.verdict-hit {
+.verdict-hit,
+.party[data-party="opponent"] .verdict-dodge {
     background: rgba(220, 53, 69, 0.2);
     border-color: #dc3545;
     color: #ff6b7a;

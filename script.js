@@ -507,7 +507,7 @@ function updateVerdict(party, travelTime, sprayRadiusMeters, spraySigmas, sigma,
             `Projectile flight: ${travelTime.toFixed(3)} s`,
         ].join('\n');
         return `<div class="verdict ${ok ? 'verdict-dodge' : 'verdict-hit'}" title="${details}">` +
-            `<strong>${d.label}: ${ok ? 'DODGES' : 'HIT'}</strong> · ${pct(d.hitChance)}</div>`;
+            `<strong>${d.label}: ${ok ? 'MISS' : 'HIT'}</strong> · ${pct(d.hitChance)}</div>`;
     });
     party.els.verdicts.innerHTML = rows.join('');
 }
