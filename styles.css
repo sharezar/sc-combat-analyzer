@@ -199,7 +199,7 @@ h1 {
 
 .ribbon-marker {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     align-self: stretch;
     justify-self: start;
     width: 2px;
@@ -210,9 +210,37 @@ h1 {
     z-index: 1;
 }
 
+/* Small, low-key checkboxes: Boost and Long range */
+.small-check {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #6c7a92;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.small-check input {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    accent-color: #6c7a92;
+    cursor: pointer;
+}
+
+/* Long range beside the distance slider */
+.ribbons .long-range {
+    grid-column: 1;
+    grid-row: 4;
+    justify-self: end;
+    margin-top: 6px;
+}
+
 .ribbons input[type="range"] {
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 4;
     margin: 6px 0 0;
 }
 
@@ -247,7 +275,42 @@ h1 {
     border-radius: 0;
     transform: rotate(45deg);
 }
+.ribbon-legend span.legend-outrate::before {
+    width: 9px;
+    height: 9px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+}
 .legend-note { color: #8a9bb5; }
+
+/* Furthest distance each ship orbits at its full pitch rate (Rate ribbon) */
+.peak-marker {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    width: 4px;
+    border: 1px solid #ffffff;
+    border-radius: 2px;
+    transform: translateX(-50%);
+}
+
+.ribbon-legend span.legend-peak::before {
+    width: 4px;
+    height: 12px;
+    border: 1px solid #ffffff;
+    border-radius: 2px;
+}
+
+/* Where one ship starts to out-rate the other (Rate ribbon) */
+.rate-marker {
+    position: absolute;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
 
 /* Preset groups styling */
 .preset-groups {
@@ -296,12 +359,19 @@ h1 {
     border-color: var(--party-color);
 }
 
-.preset-groups .boost {
+.preset-groups .small-check {
     margin: 0;
     padding-top: 10px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
-    text-align: left;
-    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #6c7a92;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.preset-groups .small-check input[type="checkbox"] {
+    margin: 0;
 }
 
 .preset-groups .boost:has(input:disabled) {
@@ -522,4 +592,221 @@ canvas:hover {
     text-align: left;
     text-transform: none;
     letter-spacing: normal;
+}
+
+/* Page tabs, under the intro */
+.tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 20px;
+}
+
+.tabs [role="tab"] {
+    padding: 8px 18px;
+    font: inherit;
+    font-weight: 600;
+    color: #b0c4de;
+    background: rgba(30, 35, 55, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    .tabs [role="tab"] {
+        padding: 8px 12px;
+    }
+}
+
+.tabs [role="tab"]:hover {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.tabs [role="tab"][aria-selected="true"] {
+    color: #ffffff;
+    background: #2a3150;
+    border-color: #e6ebf5;
+}
+
+/* Weapons and Ships tabs */
+.fleet-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px 14px;
+    font-weight: 600;
+}
+
+.fleet-options select {
+    min-width: 180px;
+    padding: 9px 10px;
+    font: inherit;
+    color: #ffffff;
+    background: #1c2136;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+.fleet-options select:hover,
+.fleet-options select:focus-visible {
+    border-color: #e6ebf5;
+}
+
+
+.fleet-note {
+    margin: -6px auto 0;
+    max-width: 720px;
+    font-size: 0.9rem;
+    color: #8a9bb5;
+}
+
+.legend-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ribbon-legend span.legend-scale::before,
+.ribbon-legend .legend-scale span::before {
+    content: none;
+}
+
+.legend-gradient {
+    width: 120px;
+    height: 12px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgb(58, 65, 82) 0%, rgb(255, 152, 0) 25%, rgb(220, 53, 69) 100%);
+}
+
+.fleet-ribbons .ribbon-label {
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.fleet-ribbons .ribbon {
+    margin: 0;
+}
+
+.fleet-ribbon.loading > div {
+    background-color: #1c2131;
+}
+
+.fleet-ribbon:hover {
+    outline: 1px solid #e6ebf5;
+}
+
+.fleet-axis {
+    grid-column: 2;
+    position: relative;
+    height: 1.4em;
+    font-size: 0.8rem;
+    color: #8a9bb5;
+}
+
+.fleet-axis span {
+    position: absolute;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.fleet-axis span:first-child {
+    transform: none;
+}
+
+.fleet-axis span:last-child {
+    transform: translateX(-100%);
+}
+
+@media (max-width: 600px) {
+    /* Names above their ribbons, so the ribbons keep the full width */
+    .fleet-ribbons {
+        grid-template-columns: 1fr;
+    }
+
+    .fleet-ribbons .ribbon-label {
+        margin-top: 4px;
+        text-align: left;
+        font-size: 0.8rem;
+    }
+
+    .fleet-ribbons .ribbon,
+    .fleet-axis {
+        grid-column: 1;
+    }
+}
+
+/* Marks G values predicted from game data rather than measured in game */
+.g-note {
+    margin: 4px 0 0;
+    font-size: 0.75rem;
+    color: #8a9bb4;
+    font-style: italic;
+}
+
+.predicted-tag {
+    font-size: 0.7rem;
+    font-style: italic;
+    color: #8a9bb4;
+}
+
+.predicted-tag[hidden] {
+    display: none;
+}
+
+/* (?) next to each ribbon title, with its explanation */
+.ribbon-help {
+    position: relative;
+    display: inline-block;
+    text-align: left;
+}
+
+.help-button {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid #6c7a92;
+    border-radius: 50%;
+    background: transparent;
+    color: #b0c4de;
+    font: inherit;
+    font-size: 0.7rem;
+    line-height: 14px;
+    cursor: help;
+    vertical-align: 1px;
+}
+
+.help-button:hover,
+.help-button:focus-visible {
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+.help-pop {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: -8px;
+    z-index: 10;
+    width: min(340px, calc(100vw - 140px)); /* stays on screen beside the row titles */
+    padding: 10px 12px;
+    border: 1px solid #3a4152;
+    border-radius: 6px;
+    background: #11151f;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    color: #d0dbea;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.ribbon-help:hover .help-pop,
+.ribbon-help:focus-within .help-pop,
+.ribbon-help.open .help-pop {
+    display: block;
 }

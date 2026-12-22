@@ -15,21 +15,33 @@
             of being hit while thrusting forward, up or sideways.
         </p>
 
+        <div class="tabs" role="tablist" aria-label="Pages">
+            <button type="button" role="tab" id="tabDuel" aria-controls="pageDuel" aria-selected="true">Head to head</button>
+            <button type="button" role="tab" id="tabFleet" aria-controls="pageFleet" aria-selected="false" tabindex="-1" data-hash="weapons" data-old-hash="all-ships">Weapons</button>
+            <button type="button" role="tab" id="tabShips" aria-controls="pageShips" aria-selected="false" tabindex="-1" data-hash="ships">Ships</button>
+        </div>
+
+        <div id="pageDuel" role="tabpanel" aria-labelledby="tabDuel">
         <div class="controls">
             <div class="control-group">
-                <label for="distanceSlider">Distance: <span id="distanceValue">360</span> meters</label>
+                <label for="distanceSlider">Distance: <span id="distanceValue">400</span> meters</label>
                 <div class="ribbon-legend">
                     Evasion advantage:
-                    <span class="legend-pilot">Pilot</span>
-                    <span class="legend-opponent">Opponent</span>
+                    <span class="legend-pilot" id="legendLeft">Left ship</span>
+                    <span class="legend-opponent" id="legendRight">Right ship</span>
                     <span class="legend-even">Even</span>
                     <span class="legend-miss">Theoretical miss from here on</span>
-                    <span class="legend-note">stronger color = bigger difference in hit chance</span>
+                    <span class="legend-outrate">Out-rating starts or ends</span>
+                    <span class="legend-peak">Full turn rate out to here</span>
+                    <span class="legend-note">stronger color = bigger difference in hit chance (Rate: orbit rate over the other's pitch rate)</span>
                 </div>
-                <!-- Ribbons (strafes and forward thrust) are added by script.js -->
+                <!-- Ribbons (strafes, forward thrust and rate) are added by script.js -->
                 <div class="ribbons">
                     <div id="ribbonMarker" class="ribbon-marker"></div>
-                    <input type="range" id="distanceSlider" min="0" max="1500" step="10" value="360">
+                    <label class="small-check long-range" title="Extend the distance range from 1 km to 3 km">
+                        <input type="checkbox" id="longRangeBox" autocomplete="off"> Long range
+                    </label>
+                    <input type="range" id="distanceSlider" min="0" max="1000" step="10" value="400">
                 </div>
             </div>
         </div>
@@ -39,6 +51,62 @@
         <div class="parties">
             <section class="party" data-party="pilot"></section>
             <section class="party" data-party="opponent"></section>
+        </div>
+        </div>
+
+        <!-- Weapons tab, every ship against one weapon: rows are built by script.js when the tab first opens -->
+        <div id="pageFleet" role="tabpanel" aria-labelledby="tabFleet" hidden>
+            <div class="controls fleet-controls">
+                <div class="fleet-options">
+                    <label for="fleetWeapon">Weapon:</label>
+                    <select id="fleetWeapon"></select>
+                    <label class="small-check boost" title="Full boost for the whole flight of the shot.">
+                        <input type="checkbox" id="fleetBoost" checked> Boost
+                    </label>
+                    <label class="small-check long-range" title="Extend the distance range from 1 km to 3 km">
+                        <input type="checkbox" id="fleetLongRangeBox" autocomplete="off"> Long range
+                    </label>
+                </div>
+                <p class="fleet-note">
+                    The weapon's chance to hit each ship with one shot at each distance while it strafes
+                    (sideways or up, whichever dodges better there).
+                    Ships marked <span class="predicted-tag">predicted</span> use G values
+                    predicted from game data rather than measured in game.
+                </p>
+                <div class="ribbon-legend">
+                    Hit chance:
+                    <span class="legend-scale"><span>0%</span><span class="legend-gradient"></span><span>100%</span></span>
+                    <span class="legend-miss">Theoretical miss from here on</span>
+                </div>
+                <div id="fleetRibbons" class="ribbons fleet-ribbons"></div>
+            </div>
+        </div>
+
+        <!-- One ship against every weapon: rows are built by script.js when the tab first opens -->
+        <div id="pageShips" role="tabpanel" aria-labelledby="tabShips" hidden>
+            <div class="controls fleet-controls">
+                <div class="fleet-options">
+                    <label for="shipViewShip">Ship:</label>
+                    <select id="shipViewShip"></select>
+                    <label class="small-check boost" title="Full boost for the whole flight of the shot.">
+                        <input type="checkbox" id="shipViewBoost" checked> Boost
+                    </label>
+                    <label class="small-check long-range" title="Extend the distance range from 1 km to 3 km">
+                        <input type="checkbox" id="shipViewLongRangeBox" autocomplete="off"> Long range
+                    </label>
+                </div>
+                <p class="fleet-note">
+                    The ship's chance of being hit by one shot from each weapon at each distance while strafing
+                    (sideways or up, whichever dodges better there).
+                    <span id="shipViewGNote" class="g-note" hidden><br>G values are predicted from game data, not measured in game.</span>
+                </p>
+                <div class="ribbon-legend">
+                    Hit chance:
+                    <span class="legend-scale"><span>0%</span><span class="legend-gradient"></span><span>100%</span></span>
+                    <span class="legend-miss">Theoretical miss from here on</span>
+                </div>
+                <div id="shipViewRibbons" class="ribbons fleet-ribbons"></div>
+            </div>
         </div>
 
         <!-- Hidden for release: remove "hidden" to show the rebalanced values option -->
@@ -65,6 +133,7 @@
                 <li>Assumes acceleration is perpendicular to the projectile movement, with no tricord limiter effects.</li>
                 <li>Ignores rotation, speedwall, gravity, and atmospheric effects.</li>
                 <li>Assumes all shots come from one point, aimed at the ship's center, with normally distributed spread.</li>
+                <li>Does not take into account ship hull or shield health pools, or firepower.</li>
                 <li>Ship/Weapon values and hitboxes may not be 100% accurate.</li>
             </ul>
             <p>
@@ -86,9 +155,10 @@
             <div class="control-group">
                 <label>Ship:</label>
                 <select class="ship-presets" aria-label="Ship"></select>
-                <label class="boost" title="Full boost for the whole flight of the shot. Not used for Custom.">
+                <label class="small-check boost" title="Full boost for the whole flight of the shot. Not used for Custom.">
                     <input type="checkbox" class="boost-box" checked> Boost
                 </label>
+                <p class="g-note" hidden>G values are predicted from game data, not measured in game.</p>
                 <details class="preset-advanced">
                     <summary>Ship stats <span class="preset-summary ship-summary"></span></summary>
                     <div class="ship-sliders"></div>
@@ -105,7 +175,6 @@
         </div>
     </template>
 
-    <script src="ships/ships.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

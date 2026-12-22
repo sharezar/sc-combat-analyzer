@@ -12,4 +12,4 @@ Star Citizen content is © Cloud Imperium Rights LLC and Cloud Imperium Rights L
 
 ## License
 
-The MIT license covers this project's own code only. It does not cover Star Citizen content, including the ship outlines in `ships/ships.js` and the ship and weapon names and values.
+The MIT license covers this project's own code only. It does not cover Star Citizen content, including the ship outlines in `ships/models/` and the ship and weapon names and values.

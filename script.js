@@ -1,6 +1,7 @@
 // SC Combat Analyzer
 //
-// Two parties, Pilot (blue) and Opponent (red), each with a weapon and a ship.
+// Two parties, left (blue) and right (red), each with a weapon and a ship. The page
+// refers to each by its ship's name (see partyLabel).
 // Each party's column shows its own ship dodging the OTHER party's weapon at
 // the shared distance: the ship starts on the aim point and accelerates side,
 // up or forward for as long as the projectile takes to arrive.
@@ -30,22 +31,66 @@ const perseusWeaponPresets = {
 };
 
 // acceleration: the G used when a preset has no per-direction figures.
-// g: per-direction thruster acceleration in G at full boost, calculated from the game's p4k data
-// (thrust x scale x boost / mass with the default loadout)
+// g: per-direction thruster acceleration in G at full boost. measured: true means read in
+// game; otherwise predicted from the game's p4k data (thrust of the thrusters that can push
+// that way, swivels included, x scale x boost / mass with the default loadout).
 // boost: the boost multiplier included in each g; divided out when Boost is off
-// model: id of an extracted silhouette in ships/ships.js, used as its hitbox.
+// rates: maximum pitch / yaw / roll rates in degrees per second without boost, from the game's
+// flight controller; rateBoost: their boost multiplier (one number for all three, or per axis).
+// model: id of an extracted silhouette in ships/models/<id>.js, used as its hitbox.
 // weapons: the ship's own weapon list, if it can't use the usual weaponPresets.
 const shipPresets = {
-    m60: { name: 'M60', acceleration: 7.4, g: { forward: 29.3, up: 7.4, side: 7.5 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, model: 'm60' },
-    skylark: { name: 'Skylark', acceleration: 12.9, g: { forward: 20.4, up: 12.9, side: 12.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'skylark' },
-    arrow: { name: 'Arrow', acceleration: 13.5, g: { forward: 20.3, up: 13.5, side: 14.9 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, model: 'arrow' },
-    l21: { name: 'L21', acceleration: 13.2, g: { forward: 20.8, up: 13.2, side: 13.0 }, boost: { forward: 1.4, up: 1.3, side: 1.35 }, model: 'l21', weapons: l21WeaponPresets },
-    buccaneer: { name: 'Buccaneer', acceleration: 7.9, g: { forward: 24.8, up: 7.9, side: 5.9 }, boost: { forward: 1.7, up: 1.35, side: 1.35 }, model: 'buccaneer' },
-    hornet: { name: 'F7A MK2 Hornet', acceleration: 10.8, g: { forward: 17.6, up: 10.8, side: 10.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, model: 'f7a-mk2' },
-    f8c: { name: 'F8C', acceleration: 8.3, g: { forward: 16.3, up: 8.3, side: 9.5 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'f8c' },
-    m80: { name: 'M80', acceleration: 6.2, g: { forward: 23.4, up: 6.2, side: 6.2 }, boost: { forward: 1.65, up: 1.3, side: 1.35 }, model: 'm80' },
-    paladin: { name: 'Paladin', acceleration: 4.5, g: { forward: 5.4, up: 4.5, side: 3.4 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'paladin' },
-    perseus: { name: 'Perseus', acceleration: 3.4, g: { forward: 8.3, up: 3.4, side: 2.8 }, boost: { forward: 1.5, up: 1.3, side: 1.35 }, model: 'perseus', weapons: perseusWeaponPresets },
+    gladius: { name: 'Aegis Gladius', acceleration: 13.4, g: { forward: 21.1, up: 13.4, side: 12.9 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 68, yaw: 52, roll: 200 }, rateBoost: 1.2, measured: true, model: 'gladius' },
+    sabre: { name: 'Aegis Sabre', acceleration: 11.6, g: { forward: 19.0, up: 11.6, side: 11.7 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 62, yaw: 48, roll: 160 }, rateBoost: 1.2, model: 'sabre' },
+    "sabre-firebird": { name: 'Aegis Sabre Firebird', acceleration: 7.9, g: { forward: 25.4, up: 7.9, side: 6.7 }, boost: { forward: 1.7, up: 1.35, side: 1.35 }, rates: { pitch: 49, yaw: 41, roll: 160 }, rateBoost: 1.2, model: 'sabre-firebird' },
+    "sabre-raven": { name: 'Aegis Sabre Raven EX', acceleration: 8.8, g: { forward: 31.6, up: 8.8, side: 10.5 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, rates: { pitch: 56, yaw: 45, roll: 160 }, rateBoost: 1.2, model: 'sabre-raven' },
+    "vanguard-harbinger": { name: 'Aegis Vanguard Harbinger', acceleration: 9.0, g: { forward: 14.3, up: 9.0, side: 8.7 }, boost: { forward: 1.5, up: 1.4, side: 1.35 }, rates: { pitch: 41, yaw: 35, roll: 120 }, rateBoost: 1.2, model: 'vanguard-harbinger' },
+    "vanguard-sentinel": { name: 'Aegis Vanguard Sentinel', acceleration: 8.7, g: { forward: 14.0, up: 8.7, side: 8.4 }, boost: { forward: 1.5, up: 1.4, side: 1.35 }, rates: { pitch: 44, yaw: 39, roll: 126 }, rateBoost: 1.2, model: 'vanguard-sentinel' },
+    "vanguard-warden": { name: 'Aegis Vanguard Warden', acceleration: 9.2, g: { forward: 14.7, up: 9.2, side: 8.9 }, boost: { forward: 1.5, up: 1.4, side: 1.35 }, rates: { pitch: 44, yaw: 38, roll: 124 }, rateBoost: 1.2, model: 'vanguard-warden' },
+    arrow: { name: 'Anvil Arrow', acceleration: 14.6, g: { forward: 20.9, up: 14.6, side: 14.0 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 75, yaw: 57, roll: 205 }, rateBoost: 1.2, measured: true, model: 'arrow' },
+    hornet: { name: 'Anvil F7A Hornet Mk II', acceleration: 10.3, g: { forward: 16.6, up: 10.3, side: 9.9 }, boost: { forward: 1.55, up: 1.36, side: 1.36 }, rates: { pitch: 50, yaw: 40, roll: 143 }, rateBoost: 1.2, measured: true, model: 'f7a-mk2' },
+    "f7c-mk2": { name: 'Anvil F7C Hornet Mk II', acceleration: 10.8, g: { forward: 17.7, up: 10.8, side: 10.5 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 52, yaw: 43, roll: 148 }, rateBoost: 1.2, model: 'f7c-mk2' },
+    "f7cm-mk2": { name: 'Anvil F7C-M Super Hornet Mk II', acceleration: 9.5, g: { forward: 15.5, up: 9.5, side: 9.2 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 50, yaw: 40, roll: 140 }, rateBoost: 1.2, model: 'f7cm-mk2' },
+    "f7cs-mk2": { name: 'Anvil F7C-S Hornet Ghost Mk II', acceleration: 11.4, g: { forward: 17.9, up: 11.4, side: 11.1 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 51, yaw: 42, roll: 147 }, rateBoost: 1.2, model: 'f7cs-mk2' },
+    f8c: { name: 'Anvil F8C Lightning', acceleration: 9.0, g: { forward: 16.5, up: 9.0, side: 8.6 }, boost: { forward: 1.5, up: 1.41, side: 1.34 }, rates: { pitch: 42, yaw: 37, roll: 150 }, rateBoost: 1.2, measured: true, model: 'f8c' },
+    hawk: { name: 'Anvil Hawk', acceleration: 12.9, g: { forward: 19.5, up: 12.9, side: 12.4 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 63, yaw: 52, roll: 190 }, rateBoost: 1.2, model: 'hawk' },
+    hurricane: { name: 'Anvil Hurricane', acceleration: 9.9, g: { forward: 15.3, up: 9.9, side: 9.8 }, boost: { forward: 1.55, up: 1.34, side: 1.33 }, rates: { pitch: 46, yaw: 37, roll: 130 }, rateBoost: 1.2, model: 'hurricane' },
+    paladin: { name: 'Anvil Paladin', acceleration: 3.0, g: { forward: 6.9, up: 3.0, side: 3.4 }, boost: { forward: 1.5, up: 1.2, side: 1.35 }, rates: { pitch: 23, yaw: 19, roll: 45 }, rateBoost: 1.2, model: 'paladin' },
+    "khartu-al": { name: 'Aopoa Khartu-al', acceleration: 16.8, g: { forward: 16.8, up: 16.8, side: 16.8 }, boost: { forward: 1.4, up: 1.4, side: 1.4 }, rates: { pitch: 67, yaw: 67, roll: 210 }, rateBoost: 1.2, measured: true, model: 'khartu-al' },
+    santokyai: { name: "Aopoa San'tok.yāi", acceleration: 13.5, g: { forward: 18.6, up: 13.5, side: 16.6 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 58, yaw: 58, roll: 160 }, rateBoost: 1.2, measured: true, model: 'santokyai' },
+    defender: { name: 'Banu Defender', acceleration: 11.4, g: { forward: 17.7, up: 11.4, side: 11.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 61, yaw: 61, roll: 170 }, rateBoost: 1.2, model: 'defender' },
+    "mustang-delta": { name: 'C.O. Mustang Delta', acceleration: 10.5, g: { forward: 21.1, up: 10.5, side: 9.5 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 69, yaw: 52, roll: 202 }, rateBoost: 1.2, model: 'mustang-delta' },
+    "ares-inferno": { name: 'Crusader Ares Star Fighter Inferno', acceleration: 5.8, g: { forward: 11.3, up: 5.8, side: 7.4 }, boost: { forward: 1.3, up: 1.3, side: 1.35 }, rates: { pitch: 36, yaw: 36, roll: 105 }, rateBoost: 1.2, model: 'ares-inferno' },
+    "ares-ion": { name: 'Crusader Ares Star Fighter Ion', acceleration: 5.8, g: { forward: 11.3, up: 5.8, side: 7.4 }, boost: { forward: 1.3, up: 1.3, side: 1.35 }, rates: { pitch: 36, yaw: 36, roll: 105 }, rateBoost: 1.2, model: 'ares-ion' },
+    buccaneer: { name: 'Drake Buccaneer', acceleration: 8.1, g: { forward: 25.5, up: 8.1, side: 5.9 }, boost: { forward: 1.7, up: 1.35, side: 1.34 }, rates: { pitch: 49, yaw: 42, roll: 155 }, rateBoost: 1.2, measured: true, model: 'buccaneer' },
+    marauder: { name: 'Drake Marauder', acceleration: 9.3, g: { forward: 18.9, up: 9.3, side: 9.3 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 52, yaw: 40, roll: 160 }, rateBoost: 1.2, measured: true, model: 'marauder' },
+    pitbull: { name: 'Drake Pitbull', acceleration: 14.1, g: { forward: 22.4, up: 14.1, side: 13.6 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 77, yaw: 62, roll: 220 }, rateBoost: 1.2, model: 'pitbull' },
+    blade: { name: 'Esperia Blade', acceleration: 13.1, g: { forward: 19.6, up: 13.1, side: 12.6 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 70, yaw: 52, roll: 195 }, rateBoost: 1.2, model: 'blade' },
+    glaive: { name: 'Esperia Glaive', acceleration: 11.5, g: { forward: 18.4, up: 11.5, side: 11.4 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 60, yaw: 43, roll: 155 }, rateBoost: 1.2, model: 'glaive' },
+    stinger: { name: 'Esperia Stinger', acceleration: 6.1, g: { forward: 10.5, up: 6.1, side: 5.9 }, boost: { forward: 1.5, up: 1.4, side: 1.35 }, rates: { pitch: 34, yaw: 28, roll: 95 }, rateBoost: 1.2, model: 'stinger' },
+    talon: { name: 'Esperia Talon', acceleration: 13.9, g: { forward: 19.6, up: 13.9, side: 23.8 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 68, yaw: 54, roll: 195 }, rateBoost: 1.2, model: 'talon' },
+    basher: { name: "Grey's Basher", acceleration: 13.9, g: { forward: 22.2, up: 13.9, side: 13.4 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 67, yaw: 50, roll: 205 }, rateBoost: 1.2, model: 'basher' },
+    shiv: { name: "Grey's Shiv", acceleration: 9.1, g: { forward: 15.7, up: 9.1, side: 8.7 }, boost: { forward: 1.5, up: 1.4, side: 1.35 }, rates: { pitch: 50, yaw: 42, roll: 137 }, rateBoost: 1.2, model: 'shiv' },
+    l21: { name: 'Kruger L-21 Wolf', acceleration: 13.6, g: { forward: 20.9, up: 13.6, side: 13.1 }, boost: { forward: 1.4, up: 1.4, side: 1.35 }, rates: { pitch: 72, yaw: 52, roll: 210 }, rateBoost: 1.2, measured: true, model: 'l21', weapons: l21WeaponPresets },
+    l22: { name: 'Kruger L-22 Alpha Wolf', acceleration: 14.2, g: { forward: 19.4, up: 14.2, side: 13.7 }, boost: { forward: 1.4, up: 1.4, side: 1.35 }, rates: { pitch: 74, yaw: 54, roll: 210 }, rateBoost: 1.2, model: 'l22' },
+    p52: { name: 'Kruger P-52 Merlin', acceleration: 7.4, g: { forward: 24.9, up: 7.4, side: 7.4 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, rates: { pitch: 58, yaw: 50, roll: 200 }, rateBoost: 1.2, model: 'p52' },
+    s65: { name: 'Kruger S-65 Stingray', acceleration: 10.0, g: { forward: 16.2, up: 10.0, side: 10.0 }, boost: { forward: 1.55, up: 1.35, side: 1.35 }, rates: { pitch: 55, yaw: 42, roll: 185 }, rateBoost: 1.2, model: 's65' },
+    fury: { name: 'Mirai Fury', acceleration: 14.0, g: { forward: 20.2, up: 14.0, side: 13.0 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, rates: { pitch: 69, yaw: 69, roll: 215 }, rateBoost: 1.2, measured: true, model: 'fury' },
+    "fury-mx": { name: 'Mirai Fury MX', acceleration: 15.0, g: { forward: 20.1, up: 15.0, side: 21.7 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, rates: { pitch: 69, yaw: 69, roll: 215 }, rateBoost: 1.2, model: 'fury-mx' },
+    guardian: { name: 'Mirai Guardian', acceleration: 12.0, g: { forward: 15.3, up: 12.0, side: 12.7 }, boost: { forward: 1.5, up: 1.4, side: 1.35 }, rates: { pitch: 45, yaw: 45, roll: 130 }, rateBoost: 1.2, model: 'guardian' },
+    "guardian-mx": { name: 'Mirai Guardian MX', acceleration: 9.5, g: { forward: 13.6, up: 9.5, side: 9.2 }, boost: { forward: 1.49, up: 1.4, side: 1.35 }, rates: { pitch: 39, yaw: 39, roll: 120 }, rateBoost: 1.2, measured: true, model: 'guardian-mx' },
+    "guardian-qi": { name: 'Mirai Guardian QI', acceleration: 11.9, g: { forward: 15.3, up: 11.9, side: 12.6 }, boost: { forward: 1.5, up: 1.4, side: 1.35 }, rates: { pitch: 42, yaw: 42, roll: 125 }, rateBoost: 1.2, model: 'guardian' },
+    "razor-ex": { name: 'Mirai Razor EX', acceleration: 9.2, g: { forward: 26.6, up: 9.2, side: 9.2 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, rates: { pitch: 59, yaw: 52, roll: 205 }, rateBoost: 1.2, model: 'razor-ex' },
+    "reliant-tana": { name: 'MISC Reliant Tana', acceleration: 17.9, g: { forward: 10.2, up: 17.9, side: 10.9 }, boost: { forward: 1.55, up: 1.35, side: 1.33 }, rates: { pitch: 58, yaw: 45, roll: 155 }, rateBoost: 1.2, model: 'reliant-tana' },
+    "125a": { name: 'Origin 125a', acceleration: 9.1, g: { forward: 20.9, up: 9.1, side: 8.8 }, boost: { forward: 1.55, up: 1.35, side: 1.3 }, rates: { pitch: 65, yaw: 52, roll: 150 }, rateBoost: 1.2, model: '125a' },
+    m60: { name: 'Origin M60', acceleration: 7.4, g: { forward: 30.5, up: 7.4, side: 7.4 }, boost: { forward: 1.65, up: 1.35, side: 1.35 }, rates: { pitch: 55, yaw: 55, roll: 200 }, rateBoost: 1.2, measured: true, model: 'm60' },
+    m80: { name: 'Origin M80', acceleration: 6.2, g: { forward: 23.6, up: 6.2, side: 6.1 }, boost: { forward: 1.65, up: 1.41, side: 1.36 }, rates: { pitch: 38, yaw: 30, roll: 150 }, rateBoost: 1.2, measured: true, model: 'm80' },
+    "aurora-mk2": { name: 'RSI Aurora Mk II', acceleration: 16.0, g: { forward: 21.0, up: 16.0, side: 14.2 }, boost: { forward: 1.65, up: 1.4, side: 1.35 }, rates: { pitch: 58, yaw: 52, roll: 140 }, rateBoost: 1.2, model: 'aurora-mk2' },
+    meteor: { name: 'RSI Meteor', acceleration: 8.2, g: { forward: 26.0, up: 8.2, side: 6.2 }, boost: { forward: 1.67, up: 1.35, side: 1.35 }, rates: { pitch: 46, yaw: 38, roll: 155 }, rateBoost: 1.2, model: 'meteor' },
+    perseus: { name: 'RSI Perseus', acceleration: 3.0, g: { forward: 8.3, up: 3.0, side: 2.7 }, boost: { forward: 1.5, up: 1.2, side: 1.35 }, rates: { pitch: 15, yaw: 15, roll: 25 }, rateBoost: { pitch: 1.5, yaw: 1.5, roll: 2 }, model: 'perseus', weapons: perseusWeaponPresets },
+    scorpius: { name: 'RSI Scorpius', acceleration: 6.8, g: { forward: 28.2, up: 6.8, side: 10.6 }, boost: { forward: 1.65, up: 1.4, side: 1.35 }, rates: { pitch: 42, yaw: 34, roll: 145 }, rateBoost: 1.2, model: 'scorpius' },
+    "scorpius-antares": { name: 'RSI Scorpius Antares', acceleration: 6.6, g: { forward: 27.4, up: 6.6, side: 10.3 }, boost: { forward: 1.65, up: 1.4, side: 1.35 }, rates: { pitch: 42, yaw: 34, roll: 145 }, rateBoost: 1.2, model: 'scorpius-antares' },
+    skylark: { name: 'RSI Skylark', acceleration: 13.0, g: { forward: 20.9, up: 13.0, side: 13.0 }, boost: { forward: 1.55, up: 1.3, side: 1.3 }, rates: { pitch: 70, yaw: 58, roll: 212 }, rateBoost: 1.2, measured: true, model: 'skylark' },
 };
 
 // Suggested g values (full boost), used instead of each ship's own while "Use
@@ -72,7 +117,7 @@ const rebalanceBox = document.getElementById('rebalanceBox');
 // spraySigmas: the spray circle's edge in standard deviations of a normal
 // spread, which is cut off at the circle (no round lands outside it).
 const WEAPON_SLIDERS = [
-    { key: 'speed', label: 'Projectile Speed', unit: ' m/s', min: 1000, max: 5000, step: 10, value: 1800, digits: 0 },
+    { key: 'speed', label: 'Projectile Speed', unit: ' m/s', min: 1, max: 3000, step: 1, value: 1800, digits: 0 },
     { key: 'sprayAngle', label: 'Spray Angle', unit: '° (full width)', min: 0, max: 3, step: 0.01, value: 0.6, digits: 2 },
     { key: 'spraySigmas', label: 'Spray circle edge at', unit: 'σ of a normal spread (none land outside)', min: 1, max: 4, step: 0.1, value: 2, digits: 1 },
 ];
@@ -80,6 +125,9 @@ const SHIP_SLIDERS = [
     { key: 'sideG', label: 'Side Acceleration', unit: 'G', min: 0, max: 30, step: 0.1, value: 10, digits: 1 },
     { key: 'upG', label: 'Up Acceleration', unit: 'G', min: 0, max: 30, step: 0.1, value: 10, digits: 1 },
     { key: 'forwardG', label: 'Forward Acceleration', unit: 'G', min: 0, max: 40, step: 0.1, value: 10, digits: 1 },
+    { key: 'pitchRate', label: 'Pitch Rate', unit: '°/s', min: 0, max: 150, step: 1, value: 60, digits: 0 },
+    { key: 'yawRate', label: 'Yaw Rate', unit: '°/s', min: 0, max: 150, step: 1, value: 50, digits: 0 },
+    { key: 'rollRate', label: 'Roll Rate', unit: '°/s', min: 0, max: 300, step: 1, value: 180, digits: 0 },
 ];
 const ALL_SLIDERS = [...WEAPON_SLIDERS, ...SHIP_SLIDERS];
 
@@ -87,7 +135,7 @@ const ALL_SLIDERS = [...WEAPON_SLIDERS, ...SHIP_SLIDERS];
 // ship presets selected when the page loads.
 const parties = [
     { key: 'pilot', title: 'Pilot', fill: [0, 123, 255], stroke: '#3d8bfd',
-        defaults: { weapon: 'weapon1', ship: 'm60' } },
+        defaults: { weapon: 'weapon1', ship: 'gladius' } },
     { key: 'opponent', title: 'Opponent', fill: [220, 53, 69], stroke: '#dc3545',
         defaults: { weapon: 'weapon1', ship: 'arrow' } },
 ];
@@ -124,8 +172,33 @@ function resizeCanvases() {
 }
 
 // ---------------------------------------------------------------------------
-// Ship model silhouettes (see tools/extract_ship.py and ships/ships.js)
+// Ship model silhouettes (see tools/extract_ship.py and ships/models/)
 // ---------------------------------------------------------------------------
+
+// Each ship's silhouette is its own file, ships/models/<id>.js, loaded with a
+// <script> tag (not fetch, so the page also works opened from disk) the first
+// time the ship is picked. The file adds itself to window.SHIP_MODELS.
+window.SHIP_MODELS = window.SHIP_MODELS || {};
+const shipModelLoads = new Map();
+function loadShipModel(id) {
+    if (!shipModelLoads.has(id)) {
+        shipModelLoads.set(id, new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = `ships/models/${encodeURIComponent(id)}.js`;
+            script.onload = () => {
+                if (window.SHIP_MODELS[id]) resolve(window.SHIP_MODELS[id]);
+                else reject(new Error(`ships/models/${id}.js did not define model ${id}`));
+            };
+            script.onerror = () => {
+                shipModelLoads.delete(id); // allow a retry on the next pick
+                script.remove();
+                reject(new Error(`could not load ships/models/${id}.js`));
+            };
+            document.head.appendChild(script);
+        }));
+    }
+    return shipModelLoads.get(id);
+}
 
 // A model has a front view (seen from the nose) and side and top views (both
 // nose to the right), each tinted in the party's colour.
@@ -298,8 +371,11 @@ function hitProbability(view, dx, dy, sigma, sprayRadius) {
 // The physics: flight time, spray radius, and each dodge's displacement in
 // metres (y up) relative to the aim point.
 function computeScene(party, distance = distanceMeters) {
-    const ship = party.stats;
-    const weapon = otherParty(party).stats;
+    return sceneFor(party.stats, otherParty(party).stats, distance);
+}
+
+// ship: { sideG, upG, forwardG }; weapon: { speed, sprayAngle, spraySigmas }.
+function sceneFor(ship, weapon, distance) {
     const travel_time = distance / weapon.speed;
     const moveFor = (g) => 0.5 * 9.8 * g * Math.pow(travel_time, 2);
     // The spray angle is the full width of the cone, so the radius uses half of it.
@@ -360,6 +436,7 @@ function measureFit(party) {
 
 // Redraw a party's canvas, or with fit, re-fit and redraw both (they share a scale).
 function redraw(party, fit) {
+    if (parties.some((p) => !p.shipModel)) return; // silhouettes still loading
     if (fit) fitViews();
     (fit ? parties : [party]).forEach(drawScene);
 }
@@ -485,8 +562,9 @@ function updateVerdict(party, travelTime, sprayRadiusMeters, spraySigmas, sigma,
         // Details go in the hover text; the box itself just says the result.
         const pct = (p) => `${(100 * p).toFixed(p < 0.1 ? 2 : 1)}%`;
         const details = [
-            `Hit chance (normal spray): ${pct(d.hitChance)}`,
-            `Hit chance without dodging: ${pct(d.stillChance)}`,
+            `Chance the ${partyLabel(otherParty(party))}'s ${weaponName(otherParty(party))} hits the ` +
+                `${partyLabel(party)} (normal spray): ${pct(d.hitChance)}`,
+            `Without dodging: ${pct(d.stillChance)}`,
             `Spray σ: ${sigma.toFixed(2)} m (cut off at the circle, ${spraySigmas.toFixed(1)}σ)`,
             `${ok ? 'Clears' : 'Short of'} the spray circle by ${Math.abs(margin).toFixed(2)} m`,
             `Acceleration: ${d.g.toFixed(1)} G`,
@@ -518,19 +596,32 @@ function drawGrid(party) {
 }
 
 // Subtitle and the collapsed sections' current values.
-const shipName = (party) => (party.shipPreset === 'custom' ? 'custom ship' : shipPresets[party.shipPreset].name);
+// Ship names without the manufacturer ("Aegis Gladius" -> "Gladius"). Full names are kept
+// only for the ship titles and the pickers.
+const shortName = (name) => name.replace(/^\S+\s+/, '');
+const shipName = (party, full = false) => (party.shipPreset === 'custom' ? 'custom ship'
+    : (full ? (n) => n : shortName)(shipPresets[party.shipPreset].name));
+// How the page names a party: its ship, plus its colour when both fly the same one.
+const partyLabel = (party, full = false) => {
+    const name = shipName(party, full);
+    if (party.shipPreset !== otherParty(party).shipPreset) return name;
+    return `${name} (${party === parties[0] ? 'blue' : 'red'})`;
+};
 const weaponName = (party) => (party.weaponPreset === 'custom' ? 'custom weapon' : party.weaponList[party.weaponPreset].name);
 function updateHeadings(party) {
     const s = party.stats;
     const other = otherParty(party);
-    party.els.subtitle.textContent = `${shipName(party)} dodging ${other.title}'s ${weaponName(other)}`;
+    party.els.title.textContent = partyLabel(party, true);
+    party.els.subtitle.textContent = `Dodging the ${partyLabel(other)}'s ${weaponName(other)}`;
+    document.getElementById(party === parties[0] ? 'legendLeft' : 'legendRight').textContent = partyLabel(party);
     party.els.weaponSummary.textContent =
         `— ${s.speed.toFixed(0)} m/s · ${s.sprayAngle.toFixed(2)}° · circle ${s.spraySigmas.toFixed(1)}σ`;
     party.els.shipSummary.textContent =
         (party.shipModel ? `— ${party.shipModel.name} model` : '') +
         (party.shipPreset === 'custom' ? '' : party.boostBox.checked ? ' · boost' : ' · no boost') +
         (rebalanceBox.checked && rebalancedG[party.shipPreset] ? ' · rebalanced' : '') +
-        ` · side ${s.sideG.toFixed(1)} · up ${s.upG.toFixed(1)} · fwd ${s.forwardG.toFixed(1)} G`;
+        ` · side ${s.sideG.toFixed(1)} · up ${s.upG.toFixed(1)} · fwd ${s.forwardG.toFixed(1)} G` +
+        ` · pitch ${s.pitchRate.toFixed(0)} · yaw ${s.yawRate.toFixed(0)} · roll ${s.rollRate.toFixed(0)} °/s`;
 }
 
 // ---------------------------------------------------------------------------
@@ -543,9 +634,62 @@ function updateHeadings(party) {
 // strafes, each ship uses whichever of side / up dodges better there.
 
 const RIBBON_ROWS = [
-    { label: 'Strafes', keys: ['side', 'up'] },
-    { label: 'Forward', keys: ['forward'] },
+    { label: 'Strafes', keys: ['side', 'up'], help:
+        'Which ship is harder to hit while strafing sideways or up. Based on projectile travel time, ' +
+        'measures how much each ship\'s acceleration lets it displace its hitbox. The colour shows which ' +
+        'ship is less likely to be hit by the other\'s shots there.' },
+    { label: 'Forward', keys: ['forward'], help:
+        'Same as Strafes, but the ship dodges by thrusting forward instead.' },
 ];
+const RATE_HELP =
+    'Can one ship circle the other faster than the other can turn to keep its guns on it? ' +
+    'Both ships circle each other at full boost while aiming. Each must lead its target, aiming ahead ' +
+    'of the other ship so its shots arrive where that ship will be; this points its nose off the ' +
+    'circle\'s centre, so it also strafes to keep from spiralling in. Slower projectiles need more lead, ' +
+    'which slows the fastest circle a ship can hold. Turn rate and thrust set the rest. ' +
+    'The coloured ship out-rates the other there.';
+
+// A row title with a (?) that explains the row: shown on hover, focus or tap.
+function ribbonTitle(text, help) {
+    const label = document.createElement('div');
+    label.className = 'ribbon-label';
+    const wrap = document.createElement('span');
+    wrap.className = 'ribbon-help';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'help-button';
+    button.textContent = '?';
+    button.setAttribute('aria-label', `About ${text}`);
+    button.setAttribute('aria-expanded', 'false');
+    const pop = document.createElement('span');
+    pop.className = 'help-pop';
+    pop.id = `help-${text.toLowerCase()}`;
+    pop.setAttribute('role', 'tooltip');
+    pop.textContent = help;
+    button.setAttribute('aria-describedby', pop.id);
+    button.addEventListener('click', () => {
+        const open = !wrap.classList.contains('open');
+        document.querySelectorAll('.ribbon-help.open').forEach((w) => {
+            w.classList.remove('open');
+            w.querySelector('.help-button').setAttribute('aria-expanded', 'false');
+        });
+        wrap.classList.toggle('open', open);
+        button.setAttribute('aria-expanded', String(open));
+    });
+    wrap.append(button, pop);
+    label.append(text, ' ', wrap);
+    return label;
+}
+// Tapping elsewhere or pressing Escape closes an open explanation.
+function closeHelp(e) {
+    if (e.type === 'keydown' ? e.key !== 'Escape' : e.target.closest('.ribbon-help')) return;
+    document.querySelectorAll('.ribbon-help.open').forEach((w) => {
+        w.classList.remove('open');
+        w.querySelector('.help-button').setAttribute('aria-expanded', 'false');
+    });
+}
+document.addEventListener('click', closeHelp);
+document.addEventListener('keydown', closeHelp);
 const MOVE_TEXT = { side: 'strafing sideways', up: 'strafing up', forward: 'thrusting forward' };
 const RIBBON_STEP = 50;
 const RIBBON_EVEN = 0.005; // hit chances closer than this (0.5 points) count as even
@@ -611,28 +755,33 @@ function missDistance(party, row, chances) {
     return miss;
 }
 
-const ribbonDistances = [];
+const ribbonDistances = []; // sample distances, refilled when the range changes (setRange)
 for (let m = Number(distanceSlider.min); m <= Number(distanceSlider.max); m += RIBBON_STEP) ribbonDistances.push(m);
+
+// (Re)fill a ribbon with one segment per sample distance, ahead of its markers.
+// Each sample colours the 25 m either side of it; the ends get half.
+function makeSegments(ribbon) {
+    ribbon.querySelectorAll(':scope > div').forEach((d) => d.remove());
+    const before = ribbon.firstChild; // the first marker, if any
+    return ribbonDistances.map((m, i) => {
+        const seg = document.createElement('div');
+        seg.style.flexGrow = i === 0 || i === ribbonDistances.length - 1 ? 0.5 : 1;
+        ribbon.insertBefore(seg, before);
+        return seg;
+    });
+}
 let ribbons = []; // per RIBBON_ROWS entry: the ribbon element and its segments
 
 function buildRibbons() {
     const marker = document.getElementById('ribbonMarker');
-    ribbons = RIBBON_ROWS.map(({ label: text, keys }, row) => {
-        const label = document.createElement('div');
-        label.className = 'ribbon-label';
-        label.textContent = text;
+    ribbons = RIBBON_ROWS.map(({ label: text, keys, help }, row) => {
+        const label = ribbonTitle(text, help);
         label.style.gridRow = row + 1;
         const ribbon = document.createElement('div');
         ribbon.className = 'ribbon';
         ribbon.style.gridRow = row + 1;
         ribbon.setAttribute('role', 'img');
-        const segments = ribbonDistances.map((m, i) => {
-            const seg = document.createElement('div');
-            // Each sample colours the 25 m either side of it; the ends get half.
-            seg.style.flexGrow = i === 0 || i === ribbonDistances.length - 1 ? 0.5 : 1;
-            ribbon.appendChild(seg);
-            return seg;
-        });
+        const segments = makeSegments(ribbon);
         const missMarkers = parties.map((p) => {
             const el = document.createElement('span');
             el.className = 'miss-marker';
@@ -643,9 +792,178 @@ function buildRibbons() {
         marker.before(label, ribbon);
         return { label: text, keys, ribbon, segments, missMarkers };
     });
+    buildRateRibbon(marker, RIBBON_ROWS.length + 1);
+}
+
+// ---------------------------------------------------------------------------
+// Rate ribbon: which ship out-turns the other while both circle a common point
+// ---------------------------------------------------------------------------
+//
+// Both ships orbit the point midway between them, on opposite sides of a circle
+// of radius r = distance / 2, each aiming at the other. Holding aim means pitching
+// at the orbit's angular rate ω. Circling the same way on opposite sides, the target
+// moves sideways at 2v (v = ωr) relative to the shooter, so the shooter leads it by
+// θ with sin θ = 2v / projectile speed (shots carry the shooter's own velocity).
+// The nose is then θ off the centre, and forward thrust alone would also push the
+// ship along its path and spiral it inwards. To hold the circle the net thrust must
+// point at the centre with size ω²r: forward thrust ω²r·cos θ plus strafe thrust
+// ω²r·sin θ, using whichever of up and side thrust is stronger (the ship rolls
+// so that axis faces the inside of the turn).
+// Each ship's fastest orbit is the largest ω within its pitch rate, forward and
+// strafe thrust, with 2v below its projectile speed. A ship out-rates
+// the other only when its orbit is faster than the other's maximum pitch rate, so
+// the other cannot turn its nose quickly enough to follow it.
+
+const RATE_EVEN = 0.01; // an orbit must beat the other's pitch rate by 1% to count
+const RATE_FULL = 0.5; // an orbit 50% faster than the other's pitch rate is drawn at full strength
+let rateRibbon = null; // { ribbon, segments, markers }
+
+function buildRateRibbon(before, gridRow) {
+    const label = ribbonTitle('Rate', RATE_HELP);
+    label.style.gridRow = gridRow;
+    const ribbon = document.createElement('div');
+    ribbon.className = 'ribbon';
+    ribbon.style.gridRow = gridRow;
+    ribbon.setAttribute('role', 'img');
+    const segments = makeSegments(ribbon);
+    before.before(label, ribbon);
+    rateRibbon = { ribbon, segments, markers: [] };
+}
+
+// A ship's fastest circular orbit at a distance from the other ship (see above).
+// stats: forwardG, upG, sideG, pitchRate (°/s) and speed (its projectile speed, m/s).
+function orbitAt(stats, distance) {
+    const r = Math.max(distance / 2, 0.01);
+    const forward = stats.forwardG * 9.81, strafe = Math.max(stats.upG, stats.sideG) * 9.81;
+    const needs = (omega) => {
+        const lead = Math.min(1, 2 * omega * r / stats.speed); // sin θ
+        const a = omega * omega * r;
+        return { lead, forward: a * Math.sqrt(1 - lead * lead), strafe: a * lead };
+    };
+    const fits = (omega) => {
+        const n = needs(omega);
+        return n.lead < 1 && n.forward <= forward && n.strafe <= strafe;
+    };
+    // Forward need rises then falls as the lead grows, so step down from the
+    // fastest possible orbit to the first that fits, then refine.
+    const cap = Math.min(stats.pitchRate * Math.PI / 180, 0.999999 * stats.speed / (2 * r));
+    const STEPS = 200;
+    let lo = 0, hi = cap;
+    for (let i = STEPS; i >= 0; i--) {
+        const w = cap * i / STEPS;
+        if (fits(w)) { lo = w; hi = i === STEPS ? w : cap * (i + 1) / STEPS; break; }
+    }
+    for (let k = 0; k < 30 && hi - lo > 1e-6; k++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) lo = mid; else hi = mid;
+    }
+    return { omega: lo };
+}
+
+// The Rate ribbon always uses full boost, whatever each party's Boost box says.
+// A Custom ship has no boost figures, so it uses its slider values as they are.
+function boostedStats(party) {
+    const key = party.shipPreset;
+    if (!shipPresets[key]) return party.stats;
+    const g = presetG(key, true);
+    return { forwardG: g.forwardG, upG: g.upG, sideG: g.sideG, pitchRate: presetRates(key, true).pitchRate, speed: party.stats.speed };
+}
+const pitchRadians = (party) => boostedStats(party).pitchRate * Math.PI / 180;
+
+// How far a party's fastest orbit exceeds the other's pitch rate, as a fraction
+// of the orbit rate (0 when the other can keep up).
+function rateMargin(k, distance) {
+    const omega = orbitAt(boostedStats(parties[k]), distance).omega;
+    const follow = pitchRadians(parties[1 - k]);
+    return omega > follow * (1 + RATE_EVEN) ? (omega - follow) / omega : 0;
+}
+
+// Index of the party that out-rates the other at a distance, or -1 if neither
+// does. Both cannot: each orbit is capped by its own pitch rate.
+function rateLeader(distance) {
+    if (rateMargin(0, distance) > 0) return 0;
+    if (rateMargin(1, distance) > 0) return 1;
+    return -1;
+}
+
+function updateRateRibbon() {
+    if (!rateRibbon) return;
+    const { ribbon, segments } = rateRibbon;
+    const degrees = (w) => `${(w * 180 / Math.PI).toFixed(1)}°/s`;
+    segments.forEach((seg, i) => {
+        const m = ribbonDistances[i];
+        const orbits = parties.map((p) => orbitAt(boostedStats(p), m));
+        const lead = rateLeader(m);
+        if (lead >= 0) {
+            const strength = 0.3 + 0.7 * Math.min(1, rateMargin(lead, m) / RATE_FULL);
+            seg.style.backgroundColor = `rgba(${parties[lead].fill.join(', ')}, ${strength.toFixed(3)})`;
+        } else {
+            seg.style.backgroundColor = '';
+        }
+        // Hover text: how far the leader's orbit beats the other's pitch rate (0 when
+        // each can follow the other, matching the grey).
+        seg.title = lead >= 0
+            ? `Rate at ${m} m: ${partyLabel(parties[lead])} +${degrees(orbits[lead].omega - pitchRadians(parties[1 - lead]))}`
+            : `Rate at ${m} m: 0°/s (each can follow the other)`;
+    });
+    // A marker where each stretch of out-rating starts or ends inside the range,
+    // found to the metre.
+    for (const el of rateRibbon.markers) el.remove();
+    const min = Number(distanceSlider.min), max = Number(distanceSlider.max);
+    const stretches = [];
+    let current = null;
+    for (let m = min; m <= max; m++) {
+        const lead = rateLeader(m);
+        if (current && current.lead === lead) { current.to = m; continue; }
+        current = { lead, from: m, to: m };
+        stretches.push(current);
+    }
+    const text = (st) => `${partyLabel(parties[st.lead])} out-rates ` +
+        `${partyLabel(otherParty(parties[st.lead]))} ` +
+        (st.to === max ? `from ${st.from} m on` : `from ${st.from} to ${st.to} m`);
+    const leading = stretches.filter((st) => st.lead >= 0);
+    const edges = leading.flatMap((st) => [
+        ...(st.from > min ? [{ st, at: st.from }] : []),
+        ...(st.to < max ? [{ st, at: st.to }] : []),
+    ]);
+    rateRibbon.markers = edges.map(({ st, at }) => {
+        const el = document.createElement('span');
+        el.className = 'rate-marker';
+        el.style.backgroundColor = parties[st.lead].stroke;
+        el.style.left = `${100 * (at - min) / (max - min)}%`;
+        el.title = `${at === st.from ? 'Out-rating starts' : 'Out-rating ends'} at ${at} m\n${text(st)}`;
+        ribbon.appendChild(el);
+        return el;
+    });
+    // A bar where each ship's fastest orbit stops being its full pitch rate:
+    // closer in its turn rate limits it, further out its thrust does.
+    const peaks = parties.map((p) => {
+        const stats = boostedStats(p);
+        const pitch = pitchRadians(p);
+        let last = null; // furthest distance still orbiting at the full pitch rate
+        for (let m = min; m <= max; m++) {
+            if (orbitAt(stats, m).omega < pitch * 0.999) break;
+            last = m;
+        }
+        if (last === null || last >= max) return null; // no change inside the range
+        const el = document.createElement('span');
+        el.className = 'peak-marker';
+        el.style.backgroundColor = p.stroke;
+        el.style.left = `${100 * (last - min) / (max - min)}%`;
+        el.title = `${partyLabel(p)} orbits at its full pitch rate (${degrees(pitch)}) ` +
+            `out to ${last} m; further out its thrust limits it`;
+        ribbon.appendChild(el);
+        rateRibbon.markers.push(el);
+        return el.title;
+    }).filter(Boolean);
+    ribbon.setAttribute('aria-label', 'Rate: ' +
+        (leading.length ? leading.map(text).join('. ') : 'each can follow the other at every distance') +
+        (peaks.length ? `. ${peaks.join('. ')}` : '') + '.');
 }
 
 function updateRibbons() {
+    updateRateRibbon(); // needs only the ships' stats
+    if (parties.some((p) => !p.shipModel)) return; // silhouettes still loading
     const chances = ribbonDistances.map((m) => parties.map((p) => bestDodgesAt(p, m)));
     const pct = (p) => `${(100 * p).toFixed(p < 0.1 ? 2 : 1)}%`;
     ribbons.forEach(({ label, keys, ribbon, segments, missMarkers }, row) => {
@@ -663,10 +981,11 @@ function updateRibbons() {
                 seg.style.backgroundColor = '';
             }
             seg.title = [
-                `${label} at ${ribbonDistances[i]} m: ${winner ? `${winner.title} advantage` : 'even'}`,
-                // Say which way each ship dodges when the ribbon has a choice.
-                ...parties.map((p, k) => `${p.title} hit chance: ${pct(best[k].chance)}` +
-                    (keys.length > 1 ? ` (${best[k].label.toLowerCase()})` : '')),
+                `${label} at ${ribbonDistances[i]} m: ` +
+                    (winner ? `the ${partyLabel(winner)} is harder to hit` : 'even'),
+                // Each line: the chance one ship's shot hits the other, and how that one dodges.
+                ...parties.map((p, k) => `${partyLabel(otherParty(p))} hits ${partyLabel(p)}: ` +
+                    `${pct(best[k].chance)} (${partyLabel(p)} ${MOVE_TEXT[best[k].key]})`),
             ].join('\n');
         });
         const min = Number(distanceSlider.min), max = Number(distanceSlider.max);
@@ -675,7 +994,7 @@ function updateRibbons() {
             const at = missAt[k];
             const el = missMarkers[k];
             el.hidden = at === null;
-            const ship = `${p.title}'s ${shipName(p)}`;
+            const ship = partyLabel(p);
             const weapon = weaponName(otherParty(p));
             const move = at === null ? '' : MOVE_TEXT[bestDodgesAt(p, at)[row].key];
             const text = at === null
@@ -693,7 +1012,7 @@ function updateRibbons() {
         if (overlap) front.title = misses.join('\n\n');
         missMarkers[0].hidden = overlap || missAt[0] === null;
         ribbon.setAttribute('aria-label', `${label}: ` +
-            parties.map((p, i) => `${p.title} has the advantage at ${count[i]}`).join(', ') +
+            parties.map((p, i) => `${partyLabel(p)} has the advantage at ${count[i]}`).join(', ') +
             ` of ${segments.length} distances. ${misses.join('. ').replace(/\n/g, ': ')}.`);
     });
 }
@@ -713,6 +1032,262 @@ function updateRibbonMarker() {
     const min = Number(distanceSlider.min), max = Number(distanceSlider.max);
     document.getElementById('ribbonMarker').style.setProperty('--at', (distanceMeters - min) / (max - min));
 }
+
+// ---------------------------------------------------------------------------
+// Weapons and Ships tabs: one hit-chance ribbon per row
+// ---------------------------------------------------------------------------
+//
+// Weapons tab: every ship against one weapon. Ships tab: one ship against every
+// weapon. Each ship strafes (sideways or up, whichever dodges better at that
+// distance, as on the Strafes ribbon) away from the weapon. The ribbon's colour
+// is its hit chance there, sampled every RIBBON_STEP metres.
+
+// Every weapon any ship offers, once each.
+const allWeapons = Object.assign({}, ...Object.values(shipPresets).map((p) => p.weapons || weaponPresets), weaponPresets);
+const SPRAY_SIGMAS = WEAPON_SLIDERS.find((d) => d.key === 'spraySigmas').value;
+const spanCache = new Map(); // model id -> { front, top } hit-test spans, shared by both tabs
+const fleet = {
+    weaponSelect: document.getElementById('fleetWeapon'),
+    boostBox: document.getElementById('fleetBoost'),
+    list: document.getElementById('fleetRibbons'),
+    rows: [], // per ship: key, model id, segments, miss marker
+    built: false,
+    run: 0, // bumped on every change; an older recalculation stops
+};
+const shipView = {
+    shipSelect: document.getElementById('shipViewShip'),
+    boostBox: document.getElementById('shipViewBoost'),
+    gNote: document.getElementById('shipViewGNote'),
+    list: document.getElementById('shipViewRibbons'),
+    rows: [], // per weapon: key, segments, miss marker
+    built: false,
+    run: 0,
+};
+
+// Hit chance colour: the "even" grey at 0%, through amber to red at 100%.
+const HIT_COLOURS = [[0, [58, 65, 82]], [0.25, [255, 152, 0]], [1, [220, 53, 69]]];
+function hitColour(p) {
+    let i = 1;
+    while (i < HIT_COLOURS.length - 1 && p > HIT_COLOURS[i][0]) i++;
+    const [p0, c0] = HIT_COLOURS[i - 1], [p1, c1] = HIT_COLOURS[i];
+    const t = Math.min(1, Math.max(0, (p - p0) / (p1 - p0)));
+    return `rgb(${c0.map((c, k) => Math.round(c + (c1[k] - c) * t)).join(', ')})`;
+}
+const pctText = (p) => `${(100 * p).toFixed(p < 0.1 ? 2 : 1)}%`;
+
+// Only the filled runs are needed here (no tinted bitmaps).
+function viewSpans(raw, res) {
+    const { cols, rows, runs } = raw;
+    const spans = [];
+    for (let y = 0; y < rows; y++) {
+        let x = 0, on = false;
+        for (const n of runs[y]) {
+            if (on && n) spans.push((x - cols / 2) * res, (x + n - cols / 2) * res, (rows / 2 - y - 0.5) * res);
+            x += n;
+            on = !on;
+        }
+    }
+    return { res, spans: new Float32Array(spans) };
+}
+
+// A ship's hit-test spans, worked out once its silhouette has loaded.
+function loadSpans(id) {
+    return loadShipModel(id).then((raw) => {
+        if (!spanCache.has(id)) {
+            spanCache.set(id, { front: viewSpans(raw.views.front, raw.res), top: viewSpans(raw.views.top, raw.res) });
+        }
+        return spanCache.get(id);
+    });
+}
+const loadedSpans = (id) => spanCache.get(id) || null;
+
+// The better strafe (side or up) for one ship at one distance.
+function bestStrafeAt(spans, ship, weapon, distance) {
+    const { sprayRadiusMeters, spraySigmas, dodges } = sceneFor(ship, weapon, distance);
+    return dodges.filter((d) => d.key !== 'forward')
+        .map((d) => ({
+            key: d.key,
+            chance: hitProbabilityFast(spans[d.view], d.dxM, d.dyM, sprayRadiusMeters / spraySigmas, sprayRadiusMeters),
+        }))
+        .reduce((best, o) => (o.chance < best.chance ? o : best));
+}
+
+// A "predicted" tag for ships whose G values aren't measured in game.
+function predictedTag(key) {
+    if (shipPresets[key].measured) return null;
+    const tag = document.createElement('span');
+    tag.className = 'predicted-tag';
+    tag.textContent = 'predicted';
+    tag.title = 'G values predicted from game data, not measured in game';
+    tag.hidden = !isPredicted(key);
+    return tag;
+}
+
+// One labelled row: name, ribbon (loading until drawn) and miss marker.
+function makeHitRow(list, name, tag) {
+    const label = document.createElement('div');
+    label.className = 'ribbon-label';
+    label.textContent = name;
+    if (tag) label.append(' ', tag);
+    const ribbon = document.createElement('div');
+    ribbon.className = 'ribbon fleet-ribbon loading';
+    ribbon.setAttribute('role', 'img');
+    ribbon.setAttribute('aria-label', `${name}: loading`);
+    const segments = makeSegments(ribbon);
+    const marker = document.createElement('span');
+    marker.className = 'miss-marker';
+    marker.hidden = true;
+    ribbon.appendChild(marker);
+    list.append(label, ribbon);
+    return { name, ribbon, segments, marker, tag };
+}
+
+// Distance scale under the last ribbon of a list, replacing any earlier one.
+function buildHitAxis(list) {
+    list.querySelector('.fleet-axis')?.remove();
+    const min = Number(distanceSlider.min), max = Number(distanceSlider.max);
+    const step = max - min > 1500 ? 500 : 250;
+    const axis = document.createElement('div');
+    axis.className = 'fleet-axis';
+    for (let m = min; m <= max; m += step) {
+        const tick = document.createElement('span');
+        tick.textContent = `${m} m`;
+        tick.style.left = `${100 * (m - min) / (max - min)}%`;
+        axis.appendChild(tick);
+    }
+    list.append(axis);
+}
+
+// Draw a list's rows a few per frame; a newer call for the same list stops an older one.
+function drawRowsInFrames(state, jobs) {
+    const run = ++state.run;
+    const step = () => {
+        if (run !== state.run) return;
+        const until = performance.now() + 12;
+        while (jobs.length && performance.now() < until) jobs.shift()();
+        if (jobs.length) requestAnimationFrame(step);
+    };
+    step();
+}
+
+// Colour one row: one ship (spans + G) strafing away from one weapon.
+function drawHitRow(row, spans, ship, weapon, shipName, weaponName) {
+    const min = Number(distanceSlider.min), max = Number(distanceSlider.max);
+    const best = ribbonDistances.map((m) => bestStrafeAt(spans, ship, weapon, m));
+    row.ribbon.classList.remove('loading');
+    row.segments.forEach((seg, i) => {
+        seg.style.backgroundColor = best[i].chance > 0 ? hitColour(best[i].chance) : '';
+        seg.title = `${weaponName} hits ${shipName} at ${ribbonDistances[i]} m: ` +
+            `${pctText(best[i].chance)} (${shipName} ${MOVE_TEXT[best[i].key]})`;
+    });
+    // Where the hit chance reaches 0 for good, to the metre.
+    let i = best.length - 1;
+    while (i >= 0 && best[i].chance === 0) i--;
+    let missAt = null;
+    if (i < 0) missAt = ribbonDistances[0];
+    else if (i < best.length - 1) {
+        let hit = ribbonDistances[i], miss = ribbonDistances[i + 1];
+        while (miss - hit > 1) {
+            const mid = Math.round((hit + miss) / 2);
+            if (bestStrafeAt(spans, ship, weapon, mid).chance > 0) hit = mid;
+            else miss = mid;
+        }
+        missAt = miss;
+    }
+    row.marker.hidden = missAt === null;
+    if (missAt !== null) {
+        row.marker.style.left = `${100 * (missAt - min) / (max - min)}%`;
+        row.marker.title = `Theoretical miss from ${missAt} m\n${shipName} avoids every ${weaponName} shot by strafing`;
+    }
+    const worst = Math.max(...best.map((b) => b.chance));
+    row.ribbon.setAttribute('aria-label', `${weaponName} hits ${shipName}: up to ${pctText(worst)}` +
+        (missAt === null ? `, still hit at ${max} m` : `, theoretical miss from ${missAt} m`));
+}
+
+const withSpray = (key) => ({ ...allWeapons[key], spraySigmas: SPRAY_SIGMAS });
+
+// Weapons tab
+function buildFleet() {
+    fleet.built = true;
+    fleet.weaponSelect.replaceChildren(...Object.entries(allWeapons).map(([k, w]) => new Option(w.name, k)));
+    fleet.rows = Object.entries(shipPresets).map(([key, preset]) =>
+        ({ key, model: preset.model, ...makeHitRow(fleet.list, preset.name, predictedTag(key)) }));
+    buildHitAxis(fleet.list);
+    fleet.weaponSelect.addEventListener('change', updateFleet);
+    fleet.boostBox.addEventListener('change', updateFleet);
+    // Silhouettes arrive one by one; the rows fill in as they do.
+    for (const id of new Set(fleet.rows.map((r) => r.model))) {
+        loadSpans(id).then(() => updateFleet(), (err) => console.error(err));
+    }
+}
+
+// Recalculate the ribbons whose silhouettes are loaded.
+function updateFleet() {
+    const key = fleet.weaponSelect.value;
+    const weapon = withSpray(key);
+    const jobs = fleet.rows.filter((r) => loadedSpans(r.model)).map((row) => () =>
+        drawHitRow(row, loadedSpans(row.model), presetG(row.key, fleet.boostBox.checked), weapon,
+            shortName(row.name), allWeapons[key].name));
+    drawRowsInFrames(fleet, jobs);
+}
+
+// Ships tab
+function buildShipView() {
+    shipView.built = true;
+    shipView.shipSelect.replaceChildren(...Object.entries(shipPresets).map(([k, p]) => new Option(p.name, k)));
+    shipView.shipSelect.value = 'gladius';
+    shipView.rows = Object.entries(allWeapons).map(([key, w]) => ({ key, ...makeHitRow(shipView.list, w.name) }));
+    buildHitAxis(shipView.list);
+    shipView.shipSelect.addEventListener('change', updateShipView);
+    shipView.boostBox.addEventListener('change', updateShipView);
+    updateShipView();
+}
+
+function updateShipView() {
+    const key = shipView.shipSelect.value;
+    const preset = shipPresets[key];
+    shipView.gNote.hidden = !isPredicted(key);
+    const spans = loadedSpans(preset.model);
+    if (!spans) {
+        ++shipView.run; // stop drawing the previous ship
+        for (const row of shipView.rows) row.ribbon.classList.add('loading');
+        loadSpans(preset.model).then(() => {
+            if (shipView.shipSelect.value === key) updateShipView();
+        }, (err) => console.error(err));
+        return;
+    }
+    const ship = presetG(key, shipView.boostBox.checked);
+    drawRowsInFrames(shipView, shipView.rows.map((row) => () =>
+        drawHitRow(row, spans, ship, withSpray(row.key), shortName(preset.name), row.name)));
+}
+
+// ---------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------
+
+const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
+function showTab(tab) {
+    for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    }
+    history.replaceState(null, '', tab.dataset.hash ? `#${tab.dataset.hash}` : location.pathname + location.search);
+    if (tab.id === 'tabFleet' && !fleet.built) buildFleet();
+    if (tab.id === 'tabShips' && !shipView.built) buildShipView();
+    if (tab.id === 'tabDuel') resizeCanvases(); // canvases have no size while hidden
+}
+tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => showTab(tab));
+    tab.addEventListener('keydown', (e) => {
+        const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!d) return;
+        const next = tabs[(i + d + tabs.length) % tabs.length];
+        next.focus();
+        showTab(next);
+    });
+});
 
 // ---------------------------------------------------------------------------
 // Changes
@@ -758,23 +1333,51 @@ function useWeaponList(party, list) {
     applyWeaponPreset(party, key);
 }
 
+// A ship preset's { sideG, upG, forwardG }. Presets without measured
+// per-direction figures use their one value for all; without boost, the
+// boost multiplier is taken back out.
+function presetG(key, boosted) {
+    const preset = shipPresets[key];
+    const g = (rebalanceBox.checked && rebalancedG[key]) || preset.g;
+    const accel = (dir) => (g ? g[dir] : preset.acceleration) /
+        (preset.boost && !boosted ? preset.boost[dir] : 1);
+    return { sideG: accel('side'), upG: accel('up'), forwardG: accel('forward') };
+}
+
+// A preset's pitch / yaw / roll rates in degrees per second, with or without boost.
+function presetRates(key, boosted) {
+    const { rates, rateBoost } = shipPresets[key];
+    const rate = (axis) => rates[axis] *
+        (boosted ? (typeof rateBoost === 'number' ? rateBoost : rateBoost[axis]) : 1);
+    return { pitchRate: rate('pitch'), yawRate: rate('yaw'), rollRate: rate('roll') };
+}
+
+// True when a preset's G values in use are predicted rather than measured in game.
+const isPredicted = (key) => {
+    const preset = shipPresets[key];
+    return Boolean(preset && !preset.measured && !(rebalanceBox.checked && rebalancedG[key]));
+};
+
 function applyShipPreset(party, key) {
     party.shipPreset = key;
     const preset = shipPresets[key];
     party.boostBox.disabled = !preset; // Custom uses its slider values as they are
+    party.els.gNote.hidden = !isPredicted(key);
     if (preset) {
-        // Presets without measured per-direction figures use their one value for all.
-        // Without boost, take the boost multiplier back out.
-        const g = (rebalanceBox.checked && rebalancedG[key]) || preset.g;
-        const accel = (dir) => (g ? g[dir] : preset.acceleration) /
-            (preset.boost && !party.boostBox.checked ? preset.boost[dir] : 1);
-        setStat(party, 'sideG', accel('side'));
-        setStat(party, 'upG', accel('up'));
-        setStat(party, 'forwardG', accel('forward'));
-        const model = window.SHIP_MODELS.find((m) => m.id === preset.model);
-        party.shipModel = prepareShipModel({ ...model, name: preset.name }, party.fill);
+        const g = presetG(key, party.boostBox.checked);
+        setStat(party, 'sideG', g.sideG);
+        setStat(party, 'upG', g.upG);
+        setStat(party, 'forwardG', g.forwardG);
+        for (const [k, v] of Object.entries(presetRates(key, party.boostBox.checked))) setStat(party, k, v);
         // Custom keeps the list of the ship it was adjusted from.
         useWeaponList(party, preset.weapons || weaponPresets);
+        // Until the silhouette arrives, the previous one stays on screen.
+        const request = (party.modelRequest = {});
+        loadShipModel(preset.model).then((model) => {
+            if (party.modelRequest !== request) return; // another ship was picked meanwhile
+            party.shipModel = prepareShipModel({ ...model, name: shortName(preset.name) }, party.fill);
+            shipChanged(party);
+        }, (err) => console.error(err));
     }
     shipChanged(party);
 }
@@ -783,7 +1386,10 @@ function applyShipPreset(party, key) {
 function markCustom(party, group) {
     party[group === 'weapon' ? 'weaponPreset' : 'shipPreset'] = 'custom';
     party.els[`${group}Presets`].value = 'custom';
-    if (group === 'ship') party.boostBox.disabled = true;
+    if (group === 'ship') {
+        party.boostBox.disabled = true;
+        party.els.gNote.hidden = true;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -899,16 +1505,18 @@ function buildParty(party) {
         shipModel: null,
         view: { zoom: 1, pixelsPerMeter: PIXELS_PER_METER, panX: 0, panY: 0 },
         els: {
+            title: root.querySelector('.party-title'),
             subtitle: root.querySelector('.party-subtitle'),
             verdicts: root.querySelector('.verdicts'),
             shipPresets: root.querySelector('.ship-presets'),
             weaponPresets: root.querySelector('.weapon-presets'),
             weaponSummary: root.querySelector('.weapon-summary'),
             shipSummary: root.querySelector('.ship-summary'),
+            gNote: root.querySelector('.g-note'),
         },
     });
     party.ctx = party.canvas.getContext('2d');
-    root.querySelector('.party-title').textContent = party.title;
+    party.els.title.textContent = party.title; // replaced by the ship's name once it loads
     fillPresetSelect(party.els.weaponPresets, weaponPresets);
     fillPresetSelect(party.els.shipPresets, shipPresets);
     party.els.weaponPresets.addEventListener('change', (e) => applyWeaponPreset(party, e.target.value));
@@ -943,18 +1551,60 @@ document.getElementById('distanceSlider').addEventListener('input', (e) => {
     redraw(parties[0], true);
 });
 
+// "Long range" stretches the distance slider and every ribbon from 1 km to 3 km.
+const RANGE_SHORT = 1000, RANGE_LONG = 3000;
+function setRange(max) {
+    distanceSlider.max = max;
+    if (distanceMeters > max) {
+        distanceSlider.value = max;
+        distanceMeters = max;
+        document.getElementById('distanceValue').textContent = max.toFixed(0);
+    }
+    ribbonDistances.length = 0;
+    for (let m = Number(distanceSlider.min); m <= max; m += RIBBON_STEP) ribbonDistances.push(m);
+    for (const r of ribbons) r.segments = makeSegments(r.ribbon);
+    rateRibbon.segments = makeSegments(rateRibbon.ribbon);
+    updateRibbonMarker();
+    redraw(parties[0], true);
+    queueRibbons();
+    if (fleet.built) {
+        for (const row of fleet.rows) row.segments = makeSegments(row.ribbon);
+        buildHitAxis(fleet.list);
+        updateFleet();
+    }
+    if (shipView.built) {
+        for (const row of shipView.rows) row.segments = makeSegments(row.ribbon);
+        buildHitAxis(shipView.list);
+        updateShipView();
+    }
+}
+// One setting, a checkbox on each tab: keep them in step.
+const longRangeBoxes = ['longRangeBox', 'fleetLongRangeBox', 'shipViewLongRangeBox'].map((id) => document.getElementById(id));
+for (const box of longRangeBoxes) {
+    box.addEventListener('change', () => {
+        for (const other of longRangeBoxes) other.checked = box.checked;
+        setRange(box.checked ? RANGE_LONG : RANGE_SHORT);
+    });
+}
+
 rebalanceBox.addEventListener('change', () => {
     for (const party of parties) applyShipPreset(party, party.shipPreset);
+    if (fleet.built) {
+        for (const row of fleet.rows) if (row.tag) row.tag.hidden = !isPredicted(row.key);
+        updateFleet();
+    }
+    if (shipView.built) updateShipView();
 });
 
 window.addEventListener('resize', resizeCanvases);
 
-// Keyboard: left/right arrow keys adjust the Pilot's side G.
+// Keyboard: left/right arrow keys adjust the left (blue) ship's side G.
 window.addEventListener('keydown', (e) => {
     const pilot = parties[0];
     const steps = { ArrowRight: ['sideG', 0.1], ArrowLeft: ['sideG', -0.1] };
     const step = steps[e.key];
-    if (!step || e.target.matches('input, select')) return; // sliders and dropdowns handle their own keys
+    if (!step || e.target.matches('input, select, [role="tab"]')) return; // these handle their own keys
+    if (document.getElementById('pageDuel').hidden) return;
     const [key, delta] = step;
     const s = pilot.sliders[key];
     setStat(pilot, key, Math.min(parseFloat(s.max), Math.max(parseFloat(s.min), pilot.stats[key] + delta)));
@@ -963,6 +1613,9 @@ window.addEventListener('keydown', (e) => {
 });
 
 resizeCanvases();
+// data-old-hash: links made before a tab was renamed still open it.
+const linkedTab = tabs.find((t) => [t.dataset.hash, t.dataset.oldHash].some((h) => h && `#${h}` === location.hash));
+if (linkedTab) showTab(linkedTab);
 
 // ---------------------------------------------------------------------------
 // Unused: earlier work drawing arrow.png on the ship positions. Kept for
